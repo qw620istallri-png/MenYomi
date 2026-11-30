@@ -9,4 +9,5 @@ for name in ['index.html', 'sw.js', 'manifest.webmanifest', 'voice.mp3', '.nojek
              'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png']:
     shutil.copyfile(ROOT / name, destination / name)
 shutil.copytree(ROOT / 'fb', destination / 'fb', dirs_exist_ok=True)
+shutil.copytree(ROOT / 'dessins', destination / 'dessins', dirs_exist_ok=True)
 print('Public assets staged in artifacts/site.')
