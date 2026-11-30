@@ -1377,6 +1377,8 @@ function simulate(items, W, r){
 class Tool{
   constructor(ctx, kind, R, r, opt={}){ this.ctx=ctx; this.kind=kind; this.R=R; this.r=r; this.down=false; this.last=null; ctx.fillStyle='#000'; ctx.strokeStyle='#000';
     this.sm=opt.smooth??0.35; this.entry=opt.entry??true; this.dryK=opt.dry??1;
+    // sumi: brush ink drains a little faster, and a dense core is laid where the brush is slow and loaded (see compose)
+    if(kind==='brush') this.dryK=Math.max(this.dryK,0.6);
     this.fine=!!opt.fine; this.nb = kind==='brush'? (this.fine? clamp(Math.round(R/0.7),16,110) : clamp(Math.round(R/1.2),8,28)) : kind==='chisel'? clamp(Math.round(R/1.5),6,16) : 0; }
   begin(x,y,p,v){ this.down=true; this.ink=1; this.w=this.R*p; this.last=[x,y]; const r=this.r;
     this.bristles=Array.from({length:this.nb},(_,i)=>{const a=r()*6.28, d=Math.sqrt(r()); return {x:Math.cos(a)*d,y:Math.sin(a)*d*0.75,load:0.75+r()*0.25,on:true,f:(i/(Math.max(1,this.nb-1)))-0.5}});
@@ -1396,6 +1398,10 @@ class Tool{
     const dry=this.fine?0.35:1, br=this.fine?0.06:0.085;
     for(const b of this.bristles){ if(b.on && r()<(0.006+0.03*(1.1-this.ink)*(0.3+fast))*dry) b.on=false; else if(!b.on && r()<0.05*this.ink*b.load*(1.2-fast)/dry) b.on=true;
       if(!b.on) continue; c.beginPath(); c.arc(x+b.x*w*0.5,y+b.y*w*0.5,Math.max(0.45,w*br),0,7); c.fill(); }
+    const k=Math.min(1,this.ink*1.35+0.05)*(1-0.6*Math.min(1,v/(this.R*80)));
+    if(k>0.3){ const rr=w*0.5*k*0.94; if(rr<0.6) return; const L=c.canvas; let d=DENSE.get(L);
+      if(!d){ d=document.createElement('canvas'); d.width=L.width; d.height=L.height; DENSE.set(L,d); }
+      const dc=d.getContext('2d'); dc.fillStyle='#000'; dc.beginPath(); dc.ellipse(x,y,rr,rr*0.8,-0.35,0,7); dc.fill(); }
   }
   seg(x0,y0,x1,y1,p,v){ const c=this.ctx;
     if(p<0.08) return;
@@ -1412,8 +1418,21 @@ class Tool{
 function play(tool, samples, from, to){ // feed samples [from,to)
   for(let i=from;i<to;i++){ const s=samples[i]; if(s.p>0.035) tool.feed(s.x,s.y,s.p,s.v); else if(tool.down) tool.end(); }
 }
+// dense core of each brush layer: the body is laid a little lighter and warmer, the core at full strength,
+// so fast, dry and bristly parts read grey and slow loaded bellies read dark, like real sumi
+const DENSE=new WeakMap();
+const mixW=(hex,f)=>{ const v=parseInt(hex.slice(1),16), c=[(v>>16)&255,(v>>8)&255,v&255].map(x=>Math.round(x+(255-x)*f)); return '#'+c.map(x=>x.toString(16).padStart(2,'0')).join(''); };
 const INK={brush:'#161210',chisel:'#141414',marker:'#141414',pen:'#1d2a6b',chalk:'#f4f1e6'};
 function compose(ctx, layer, tool, color){
+  const dn=tool==='brush'&&DENSE.get(layer);
+  if(dn&&/^#[0-9a-f]{6}$/i.test(color||INK[tool])&&isDark(color||INK[tool])){ const col=color||INK[tool]; composeLayer(ctx,layer,tool,mixW(col,0.22));
+    const t=document.createElement('canvas'); t.width=dn.width; t.height=dn.height; const x=t.getContext('2d');
+    x.drawImage(dn,0,0); x.globalCompositeOperation='source-in'; x.fillStyle=mixW(col,0.3); x.fillRect(0,0,t.width,t.height);
+    x.globalCompositeOperation='destination-out'; x.globalAlpha=0.18; x.fillStyle=x.createPattern(grain(),'repeat'); x.fillRect(0,0,t.width,t.height);
+    ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.drawImage(t,0,0); ctx.restore(); return; }
+  composeLayer(ctx,layer,tool,color);
+}
+function composeLayer(ctx, layer, tool, color){
   const lx=layer.getContext('2d'); const col=color||INK[tool];
   const tmp=document.createElement('canvas'); tmp.width=layer.width; tmp.height=layer.height; const t=tmp.getContext('2d');
   t.drawImage(layer,0,0); t.globalCompositeOperation='source-in'; t.fillStyle=col; t.fillRect(0,0,tmp.width,tmp.height);
