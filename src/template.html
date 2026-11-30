@@ -3329,11 +3329,17 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
     ctx.drawImage(P.mid,0,0); return live; }
   let run=0;
   const go=()=>{ const me=++run; let last=null; const f=now=>{ if(me!==run||!P) return; const dt=last==null?0:Math.min(0.1,(now-last)/1000); last=now;
-      if(!P.done) step(P,dt,now); const live=show(P,now); if(!P.done||live) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+      if(!P.done) step(P,dt,now); const live=show(P,now); if(!P.done||live) requestAnimationFrame(f); else rest(); }; requestAnimationFrame(f); };
+  // the phone would lock its screen before the drawing gets a chance: keep it awake while the app is in use, and let it sleep
+  // half a minute after today's drawing is finished on the resting screen (or right away when drawings are off)
+  let lock=null, restT=0; const awake=()=>{ clearTimeout(restT); if(lock||!DRAW_ON()||document.hidden||!navigator.wakeLock) return; lock={}; navigator.wakeLock.request('screen').then(l=>{ lock=l; l.addEventListener('release',()=>{ if(lock===l) lock=null; }); }).catch(()=>{ lock=null; }); };
+  const rest=()=>{ clearTimeout(restT); restT=setTimeout(()=>{ if(lock&&lock.release) lock.release().catch(()=>{}); lock=null; },30e3); };
+  ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,awake,{capture:true,passive:true})); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) awake(); }); awake();
+  addEventListener('change',e=>{ if(e.target&&e.target.id==='drawcb'){ if(e.target.checked) awake(); else if(lock&&lock.release){ lock.release().catch(()=>{}); lock=null; } } });
   addEventListener('menyomi:idle',async()=>{ if(!DRAW_ON()||loading) return; const id=today();
-    if(!P||P.d.id!==id){ loading=true; try{ P=await load(id); }catch(e){ P=null; } loading=false; if(!P||!document.documentElement.classList.contains('idle')) return; }
+    if(!P||P.d.id!==id){ loading=true; try{ P=await load(id); }catch(e){ P=null; } loading=false; if(!P){ rest(); return; } if(!document.documentElement.classList.contains('idle')) return; }
     sheet(); fitBox(P.d); show(P,performance.now()); setTimeout(()=>{ if(!document.documentElement.classList.contains('idle')) return; box.classList.add('on'); go(); },1800); });
-  addEventListener('menyomi:wake',()=>{ run++; if(box) box.classList.remove('on'); });
+  addEventListener('menyomi:wake',()=>{ run++; awake(); if(box) box.classList.remove('on'); });
   addEventListener('resize',()=>{ if(box&&P) fitBox(P.d); }); })();
 // installed before the manifest asked for fullscreen: the system bars keep the install-time colour, so go fullscreen on the first tap
 if(matchMedia('(display-mode: standalone)').matches && document.documentElement.requestFullscreen && matchMedia('(pointer: coarse)').matches){
