@@ -3286,7 +3286,7 @@ function planDrawing(strokes, R, seed, o={}){
 // idle drawing: once the page has faded, today's ink drawing (Istallri's own) traces itself at a real hand's pace straight on the page,
 // under the window shadow. Our brush plays the gesture; the paper shows the drawing's real ink, revealed along the brush path.
 // One drawing a day, loaded only when needed; it pauses when the page wakes and carries on at the next fade. Off switch in i.
-const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu'];
+const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu','yokai','oni'];
 const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
 (()=>{ let P=null, box=null, loading=false;
   const today=()=>{ const n=new Date(), d=Math.floor((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5), r=rng(d*7919+13); return DESSINS[(d+Math.floor(r()*DESSINS.length))%DESSINS.length]; };
