@@ -45,7 +45,7 @@ html{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 #light .b{position:absolute;inset:0;background:linear-gradient(355deg,var(--glow) 0%,transparent 28%);opacity:.45}
 html.idle,html.idle *{cursor:none!important}
 header.top{transition:border-color .7s ease-out}html.idle header.top{border-bottom-color:transparent;transition:border-color 2.6s ease-in-out}
-#idraw{position:fixed;left:50%;top:50%;z-index:38;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity 1.6s ease-in-out;mix-blend-mode:multiply}html.night #idraw{mix-blend-mode:normal}#idraw.on{opacity:1;transition:opacity 2.4s ease-in-out}#idraw canvas{display:block;width:100%;height:100%}
+#idraw{position:fixed;left:50%;top:50%;z-index:38;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity 1.6s ease-in-out;mix-blend-mode:multiply}#idraw.on{opacity:.8;transition:opacity 2.4s ease-in-out}#idraw canvas{display:block;width:100%;height:100%}
 #shade{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40;opacity:calc(var(--sun) * var(--tab,1));mix-blend-mode:var(--sunblend);transition:opacity 1.2s}
 #veil{position:fixed;inset:0;pointer-events:none;z-index:39;mix-blend-mode:multiply;opacity:0;transition:opacity 2s;background:radial-gradient(110% 80% at 4% 106%,#ffd9a0 0%,rgba(255,217,160,0) 34%),#4d5886}
 html.night{--sunblend:screen;color-scheme:dark}
@@ -3581,7 +3581,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · c29c63d9af</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · 25a86da923</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3668,7 +3668,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · c29c63d9af';
+const BUILD='2 · 25a86da923';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
@@ -3791,9 +3791,9 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
     const c=document.createElement('canvas'); c.width=x1-x0; c.height=y1-y0; const x=c.getContext('2d'); x.drawImage(layer,-x0,-y0); x.globalCompositeOperation='destination-out'; x.drawImage(prev,-x0,-y0);
     prev.getContext('2d').drawImage(layer,0,0); const w=Ambience.wetInk(c,{pts:s.map(q=>[q[0]-x0,q[1]-y0,q[2]]),R:R*1.4,css:box.clientWidth||400}); if(w){ w.x+=x0; w.y+=y0; P.wets.push(w); } }
   function show(P,now){ const cv=box.firstChild, ctx=cv.getContext('2d'), {d}=P; if(cv.width!==d.w){ cv.width=d.w; cv.height=d.h; }
-    ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,d.w,d.h); const night=document.documentElement.classList.contains('night'); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
-    if(P.wets.length&&!night){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
-    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0); t.fillStyle=night?'#ddd2bf':'#1b1714'; t.fillRect(0,0,d.w,d.h);
+    ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,d.w,d.h); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
+    if(P.wets.length){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
+    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0); t.fillStyle='#1b1714'; t.fillRect(0,0,d.w,d.h);
     t.globalCompositeOperation='destination-out'; t.globalAlpha=0.1; t.fillStyle=t.createPattern(grain(),'repeat'); t.fillRect(0,0,d.w,d.h); t.globalAlpha=1;
     ctx.drawImage(P.mid,0,0); return live; }
   let run=0;

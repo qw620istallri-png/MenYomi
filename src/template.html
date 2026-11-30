@@ -32,7 +32,7 @@ html{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 #light .b{position:absolute;inset:0;background:linear-gradient(355deg,var(--glow) 0%,transparent 28%);opacity:.45}
 html.idle,html.idle *{cursor:none!important}
 header.top{transition:border-color .7s ease-out}html.idle header.top{border-bottom-color:transparent;transition:border-color 2.6s ease-in-out}
-#idraw{position:fixed;left:50%;top:50%;z-index:38;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity 1.6s ease-in-out;mix-blend-mode:multiply}html.night #idraw{mix-blend-mode:normal}#idraw.on{opacity:1;transition:opacity 2.4s ease-in-out}#idraw canvas{display:block;width:100%;height:100%}
+#idraw{position:fixed;left:50%;top:50%;z-index:38;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity 1.6s ease-in-out;mix-blend-mode:multiply}#idraw.on{opacity:.8;transition:opacity 2.4s ease-in-out}#idraw canvas{display:block;width:100%;height:100%}
 #shade{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40;opacity:calc(var(--sun) * var(--tab,1));mix-blend-mode:var(--sunblend);transition:opacity 1.2s}
 #veil{position:fixed;inset:0;pointer-events:none;z-index:39;mix-blend-mode:multiply;opacity:0;transition:opacity 2s;background:radial-gradient(110% 80% at 4% 106%,#ffd9a0 0%,rgba(255,217,160,0) 34%),#4d5886}
 html.night{--sunblend:screen;color-scheme:dark}
@@ -3316,9 +3316,9 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
     const c=document.createElement('canvas'); c.width=x1-x0; c.height=y1-y0; const x=c.getContext('2d'); x.drawImage(layer,-x0,-y0); x.globalCompositeOperation='destination-out'; x.drawImage(prev,-x0,-y0);
     prev.getContext('2d').drawImage(layer,0,0); const w=Ambience.wetInk(c,{pts:s.map(q=>[q[0]-x0,q[1]-y0,q[2]]),R:R*1.4,css:box.clientWidth||400}); if(w){ w.x+=x0; w.y+=y0; P.wets.push(w); } }
   function show(P,now){ const cv=box.firstChild, ctx=cv.getContext('2d'), {d}=P; if(cv.width!==d.w){ cv.width=d.w; cv.height=d.h; }
-    ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,d.w,d.h); const night=document.documentElement.classList.contains('night'); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
-    if(P.wets.length&&!night){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
-    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0); t.fillStyle=night?'#ddd2bf':'#1b1714'; t.fillRect(0,0,d.w,d.h);
+    ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,d.w,d.h); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
+    if(P.wets.length){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
+    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0); t.fillStyle='#1b1714'; t.fillRect(0,0,d.w,d.h);
     t.globalCompositeOperation='destination-out'; t.globalAlpha=0.1; t.fillStyle=t.createPattern(grain(),'repeat'); t.fillRect(0,0,d.w,d.h); t.globalAlpha=1;
     ctx.drawImage(P.mid,0,0); return live; }
   let run=0;
