@@ -45,7 +45,7 @@ html{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 #light .b{position:absolute;inset:0;background:linear-gradient(355deg,var(--glow) 0%,transparent 28%);opacity:.45}
 html.idle,html.idle *{cursor:none!important}
 header.top{transition:border-color .7s ease-out}html.idle header.top{border-bottom-color:transparent;transition:border-color 2.6s ease-in-out}
-#idraw{position:fixed;left:50%;top:50%;z-index:38;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity 1.6s ease-in-out;border:2px solid #10142a;box-shadow:6px 6px 0 rgba(10,12,30,.5);background:#f7f0e1}#idraw.on{opacity:1;transition:opacity 2.4s ease-in-out}#idraw canvas{display:block;width:100%;height:100%}
+#idraw{position:fixed;left:50%;top:50%;z-index:38;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity 1.6s ease-in-out;mix-blend-mode:multiply}html.night #idraw{mix-blend-mode:normal}#idraw.on{opacity:1;transition:opacity 2.4s ease-in-out}#idraw canvas{display:block;width:100%;height:100%}
 #shade{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40;opacity:calc(var(--sun) * var(--tab,1));mix-blend-mode:var(--sunblend);transition:opacity 1.2s}
 #veil{position:fixed;inset:0;pointer-events:none;z-index:39;mix-blend-mode:multiply;opacity:0;transition:opacity 2s;background:radial-gradient(110% 80% at 4% 106%,#ffd9a0 0%,rgba(255,217,160,0) 34%),#4d5886}
 html.night{--sunblend:screen;color-scheme:dark}
@@ -3581,7 +3581,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 26da2379ce</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · ce2d673263</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3668,7 +3668,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 26da2379ce';
+const BUILD='2 · ce2d673263';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
@@ -3758,7 +3758,7 @@ function planDrawing(strokes, R, seed, o={}){
   }
   return {samples,dur:T};
 }
-// idle drawing: once the page has faded, today's ink drawing (Istallri's own) traces itself at a real hand's pace on a cream sheet,
+// idle drawing: once the page has faded, today's ink drawing (Istallri's own) traces itself at a real hand's pace straight on the page,
 // under the window shadow. Our brush plays the gesture; the paper shows the drawing's real ink, revealed along the brush path.
 // One drawing a day, loaded only when needed; it pauses when the page wakes and carries on at the next fade. Off switch in i.
 const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu'];
@@ -3766,18 +3766,17 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
 (()=>{ let P=null, box=null, loading=false;
   const today=()=>{ const n=new Date(), d=Math.floor((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5), r=rng(d*7919+13); return DESSINS[(d+Math.floor(r()*DESSINS.length))%DESSINS.length]; };
   const sheet=()=>{ if(box) return box; box=document.createElement('div'); box.id='idraw'; box.setAttribute('aria-hidden','true'); box.innerHTML='<canvas></canvas>'; document.body.appendChild(box); return box; };
-  const fitBox=d=>{ const k=Math.min(Math.min(innerWidth*.86,720)/d.w,Math.min(innerHeight*.72,720)/d.h); box.style.width=Math.round(d.w*k)+'px'; box.style.height=Math.round(d.h*k)+'px'; };
+  const fitBox=d=>{ const k=Math.min(Math.min(innerWidth*.9,820)/d.w,Math.min(innerHeight*.8,820)/d.h); box.style.width=Math.round(d.w*k)+'px'; box.style.height=Math.round(d.h*k)+'px'; };
   async function load(id){ const [d,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
     d.id=id; const W=d.w, H=d.h, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
     const T=mk(), tx=T.getContext('2d'); tx.drawImage(im,0,0,W,H); const D=tx.getImageData(0,0,W,H), q=D.data; for(let k=0;k<q.length;k+=4){ const a=q[k]; q[k]=27; q[k+1]=23; q[k+2]=20; q[k+3]=a; } tx.putImageData(D,0,0);
-    const bg=mk(); fillSurface(bg.getContext('2d'),'cream',W,H);
     const R=9, r=rng(d.seed), sim=planDrawing(d.strokes,R,d.seed,{wk:d.wk});
     const M=mk(), mx=M.getContext('2d'); mx.lineCap=mx.lineJoin='round';
     const layer=mk(), prev=mk(), tool=new Tool(layer.getContext('2d'),'brush',R,r,{dry:0.2,smooth:0.5});
     const items=[]; let t=sim.dur+0.6;
     (d.wash||[]).forEach((g,gi)=>{ const path=new Path2D(); g.polys.forEach(pl=>{ pl.forEach((p,i)=>i?path.lineTo(p[0],p[1]):path.moveTo(p[0],p[1])); path.closePath(); }); if(gi) t+=0.5;
       g.rows.forEach(w=>{ const len=Math.hypot(w[2]-w[0],w[3]-w[1]), dur=0.1+len/1500; items.push({g,path,w,len,t0:t,dur}); t+=dur+0.05; }); });
-    return {d,T,bg,M,mx,mid:mk(),layer,prev,tool,sim,items,end:Math.max(sim.dur,t),R,tt:0,i:0,wi:0,wets:[],spts:[],down:false,lastP:null,done:false}; }
+    return {d,T,M,mx,mid:mk(),layer,prev,tool,sim,items,end:Math.max(sim.dur,t),R,tt:0,i:0,wi:0,wets:[],spts:[],down:false,lastP:null,done:false}; }
   // the drawing's frame of reference: pen samples from the traced skeleton (planDrawing), mask grows along them, wash rows grow inside their outline
   function step(P,dt,now){ const {d,sim,mx,R}=P; P.tt+=dt; let j=P.i; while(j<sim.samples.length&&sim.samples[j].t<=P.tt) j++;
     for(let k=P.i;k<j;k++){ const q=sim.samples[k];
@@ -3792,11 +3791,11 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
     const c=document.createElement('canvas'); c.width=x1-x0; c.height=y1-y0; const x=c.getContext('2d'); x.drawImage(layer,-x0,-y0); x.globalCompositeOperation='destination-out'; x.drawImage(prev,-x0,-y0);
     prev.getContext('2d').drawImage(layer,0,0); const w=Ambience.wetInk(c,{pts:s.map(q=>[q[0]-x0,q[1]-y0,q[2]]),R:R*1.4,css:box.clientWidth||400}); if(w){ w.x+=x0; w.y+=y0; P.wets.push(w); } }
   function show(P,now){ const cv=box.firstChild, ctx=cv.getContext('2d'), {d}=P; if(cv.width!==d.w){ cv.width=d.w; cv.height=d.h; }
-    ctx.globalCompositeOperation='source-over'; ctx.drawImage(P.bg,0,0); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
-    if(P.wets.length){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
-    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0);
+    ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,d.w,d.h); const night=document.documentElement.classList.contains('night'); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
+    if(P.wets.length&&!night){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
+    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0); t.fillStyle=night?'#ddd2bf':'#1b1714'; t.fillRect(0,0,d.w,d.h);
     t.globalCompositeOperation='destination-out'; t.globalAlpha=0.1; t.fillStyle=t.createPattern(grain(),'repeat'); t.fillRect(0,0,d.w,d.h); t.globalAlpha=1;
-    ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.drawImage(P.mid,0,0); ctx.restore(); return live; }
+    ctx.drawImage(P.mid,0,0); return live; }
   let run=0;
   const go=()=>{ const me=++run; let last=null; const f=now=>{ if(me!==run||!P) return; const dt=last==null?0:Math.min(0.1,(now-last)/1000); last=now;
       if(!P.done) step(P,dt,now); const live=show(P,now); if(!P.done||live) requestAnimationFrame(f); }; requestAnimationFrame(f); };
