@@ -3289,7 +3289,11 @@ function planDrawing(strokes, R, seed, o={}){
 const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu','yokai','oni'];
 const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
 (()=>{ let P=null, box=null, loading=false;
-  const today=()=>{ const n=new Date(), d=Math.floor((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5), r=rng(d*7919+13); return DESSINS[(d+Math.floor(r()*DESSINS.length))%DESSINS.length]; };
+  // a shuffled deck per cycle of N days: random order, and no drawing comes back before every other one has been shown (and the end of one deck does not reappear at the start of the next)
+  const deck=c=>{ const a=DESSINS.slice(), r=rng(c*7919+13); for(let k=a.length-1;k>0;k--){ const m=Math.floor(r()*(k+1)); [a[k],a[m]]=[a[m],a[k]]; } return a; };
+  const today=()=>{ const n=new Date(), d=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5), N=DESSINS.length, c=Math.floor(d/N), a=deck(c);
+    if(c>0){ const K=Math.floor(N/2), tail=deck(c-1).slice(N-K); // the last half of the previous deck waits until the new deck's second half
+      for(let k=0;k<K;k++) if(tail.includes(a[k])) for(let m=K;m<N;m++) if(!tail.includes(a[m])){ [a[k],a[m]]=[a[m],a[k]]; break; } } return a[d%N]; };
   const sheet=()=>{ if(box) return box; box=document.createElement('div'); box.id='idraw'; box.setAttribute('aria-hidden','true'); box.innerHTML='<canvas></canvas>'; document.body.appendChild(box); return box; };
   const fitBox=d=>{ const k=Math.min(Math.min(innerWidth*.9,820)/d.w,Math.min(innerHeight*.8,820)/d.h); box.style.width=Math.round(d.w*k)+'px'; box.style.height=Math.round(d.h*k)+'px'; };
   async function load(id){ const [d,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
