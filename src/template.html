@@ -974,6 +974,9 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 @media(max-width:700px){
  .vcategory{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:0 0 12px;font-weight:700}
  .vcategory select{width:100%;min-width:0;min-height:44px;background:var(--sheet);color:var(--ink);border:2px solid var(--rule);padding:8px;font:inherit}
+ .vtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-inline:0;padding:0;overflow:visible}
+ .vtabs button{min-width:0;min-height:44px;justify-content:center;white-space:normal;text-align:center;padding:6px;font-size:14px;line-height:1.2}
+ .vtabs button .j{display:none}
  .vtabs button:not([data-v="all"]):not([data-v="favorites"]):not([data-v="phrases"]){display:none}
 }
 @media(max-width:380px){

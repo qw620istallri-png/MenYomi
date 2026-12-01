@@ -91,10 +91,10 @@ test('counter validation rejects malformed components',()=>{
 test('the actual undo handler reverses totals and days without erasing another card',()=>{
   const fs=require('node:fs'),vm=require('node:vm'),source=fs.readFileSync('src/template.html','utf8');
   const d='2026-12-01',before=P.validate({...P.fresh(),day:d},ids,words),s=structuredClone(before);
-  s.cards['r:焼鳥']=card(10);s.cards['r:ライス']=card(11);s.todayIds=['r:焼鳥','r:ライス'];s.newToday=2;
+  s.cards['r:焼鳥']=card(10,{introduced:Date.UTC(2026,11,1,10)});s.cards['r:ライス']=card(11,{introduced:Date.UTC(2026,11,1,11)});s.todayIds=['r:焼鳥','r:ライス'];s.newToday=2;
   s.activity[d]={'r:焼鳥':{ok:true,at:10},'r:ライス':{ok:true,at:11}};s.days[d]=[2,2];s.rdays=[d];s.rdaysAt[d]=11;
   P.bump(s,'phone','reviews');P.bump(s,'phone','reviews');
   const c={S:s,Progress:P,COUNTER_DEVICE:'phone',LAST_GRADE:{id:'r:焼鳥',state:before,session:null,counted:true},cancelAuto(){},dayKey:day,today:()=>d,copySession:x=>x,store:{set(){}},SKEY:'test',showCard(){},toast(){},tr:f=>f};
   vm.createContext(c);const a=source.indexOf('function undoGrade(){'),b=source.indexOf('// meaning and recall cards',a);vm.runInContext(source.slice(a,b)+'undoGrade();',c);
-  assert.equal(c.S.nrev,1);assert.equal(c.S.activity[d]['r:焼鳥'],undefined);assert.ok(c.S.activity[d]['r:ライス']);assert.deepEqual(Array.from(c.S.days[d]),[1,1]);assert.deepEqual(Array.from(P.reviewDays(c.S)),[d]);
+  assert.equal(c.S.nrev,1);assert.equal(c.S.newToday,1);assert.equal(c.S.activity[d]['r:焼鳥'],undefined);assert.ok(c.S.activity[d]['r:ライス']);assert.deepEqual(Array.from(c.S.days[d]),[1,1]);assert.deepEqual(Array.from(P.reviewDays(c.S)),[d]);
 });
