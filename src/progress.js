@@ -3,8 +3,24 @@ const Progress = (() => {
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const finite = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER;
   const dict = () => Object.create(null);
-  const localDay=t=>{const d=new Date(t-4*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const localDay=t=>{const d=new Date(t);if(d.getHours()<4)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const fresh = () => ({version:2,cards:{},day:'',newToday:0,newBase:0,newPer:10,todayIds:[],extraNew:0,queue:[],removed:{},favorites:{},activity:{},activityRemoved:{},legacyDays:{},lessonSeen:{},lessonPassed:{},days:{},rdays:[],stamps:{},firsts:0,nrev:0});
+  // Per-device grow-only components: merging is idempotent and concurrent work adds up.
+  // Undo increments its own component, so an old snapshot cannot resurrect a review.
+  const totalsOf=s=>s.totals||{baseReviews:s.nrev||0,baseFirsts:s.firsts||0,devices:{}};
+  function refreshTotals(s){
+    const t=totalsOf(s);s.totals=t;
+    s.nrev=Math.max(0,t.baseReviews+Object.values(t.devices).reduce((n,d)=>n+d.reviews-d.undone,0));
+    s.firsts=t.baseFirsts+Object.values(t.devices).reduce((n,d)=>n+d.firsts,0);
+  }
+  function bump(s,device,field){
+    s.totals=structuredClone(totalsOf(s));
+    const d=s.totals.devices[device]||={reviews:0,undone:0,firsts:0};d[field]++;refreshTotals(s);
+  }
+  function reviewDays(s){
+    const days=new Set([...(s.rdays||[]),...Object.keys(s.days||{}).filter(d=>s.days[d][1]>0)]);
+    return [...days].filter(d=>!(s.rdaysRemoved?.[d]>= (s.rdaysAt?.[d]||0))||s.days?.[d]?.[1]>0).sort();
+  }
   function validate(input, ids, words) {
     if(!object(input)||!object(input.cards)||Object.keys(input.cards).length>10000) return null;
     const out=fresh(), cardSet=new Set(ids), wordSet=new Set(words);
@@ -59,6 +75,21 @@ const Progress = (() => {
     for(const [k,at] of Object.entries(input.stamps||{})) { if(!/^[a-z_]{1,24}$/.test(k)||!finite(at)) return null; out.stamps[k]=at; }
     for(const key of ['firsts','nrev']) { if(input[key]!==undefined&&(!finite(input[key])||!Number.isInteger(input[key]))) return null; out[key]=input[key]||0; }
     if(input.nrev===undefined) out.nrev=Object.values(out.days).reduce((a,v)=>a+v[1],0);
+    if(input.totals!==undefined){
+      const t=input.totals;
+      if(!object(t)||!finite(t.baseReviews)||!Number.isInteger(t.baseReviews)||!finite(t.baseFirsts)||!Number.isInteger(t.baseFirsts)||!object(t.devices)||Object.keys(t.devices).length>10000)return null;
+      out.totals={baseReviews:t.baseReviews,baseFirsts:t.baseFirsts,devices:dict()};
+      for(const [id,d] of Object.entries(t.devices)){
+        if(!/^[a-zA-Z0-9_-]{1,80}$/.test(id)||!object(d)||!['reviews','undone','firsts'].every(k=>finite(d[k])&&Number.isInteger(d[k]))||d.undone>d.reviews)return null;
+        out.totals.devices[id]={reviews:d.reviews,undone:d.undone,firsts:d.firsts};
+      }
+    }
+    refreshTotals(out);
+    for(const field of ['rdaysAt','rdaysRemoved']){
+      if(input[field]!==undefined&&!object(input[field]))return null;out[field]=dict();
+      for(const [d,at] of Object.entries(input[field]||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!finite(at))return null;out[field][d]=at;}
+    }
+    out.rdays=reviewDays(out);
     if(input.legacyDays===undefined) for(const [d,counts] of Object.entries(out.days)) {const es=Object.values(out.activity[d]||{});out.legacyDays[d]=[Math.max(0,counts[0]-es.filter(e=>e.ok).length),Math.max(0,counts[1]-es.length)];}
     if(input.newBase===undefined) out.newBase=Math.max(0,out.newToday-Object.values(out.cards).filter(c=>c.introduced&&localDay(c.introduced)===out.day).length);
     for(const [id,at] of Object.entries(out.removed)) if(out.cards[id]&&(out.cards[id].at||0)<=at) delete out.cards[id];
@@ -95,10 +126,19 @@ const Progress = (() => {
     const introduced=Object.values(out.cards).filter(c=>c.introduced&&dayKey(c.introduced)===out.day).length;
     out.newToday=(out.newBase||0)+introduced;
     for(const [d,v] of Object.entries(out.activity)) { const es=Object.values(v), m=out.legacyDays[d]||[0,0]; out.days[d]=[m[0]+es.filter(e=>e.ok).length,m[1]+es.length]; }
+    out.rdaysAt=latest(a.rdaysAt,b.rdaysAt);out.rdaysRemoved=latest(a.rdaysRemoved,b.rdaysRemoved);
+    // Another device may still have a valid review on a locally undone day.
+    for(const [d,counts] of Object.entries(out.days))if(counts[1]&&out.rdaysRemoved[d]&&(out.rdaysAt[d]||0)<=out.rdaysRemoved[d])out.rdaysAt[d]=out.rdaysRemoved[d]+1;
     for(const d of Object.keys(out.days).sort().slice(0,-90)) for(const key of ['days','legacyDays','activity','activityRemoved']) delete out[key][d];
-    out.rdays=[...new Set([...(a.rdays||[]),...(b.rdays||[]),...Object.keys(out.days).filter(d=>out.days[d][1]>0)])].sort();
+    out.rdays=[...new Set([...(a.rdays||[]),...(b.rdays||[])])];out.rdays=reviewDays(out);
     out.stamps={...(b.stamps||{})}; for(const [k,at] of Object.entries(a.stamps||{})) if(!out.stamps[k]||at<out.stamps[k]) out.stamps[k]=at;
-    out.firsts=Math.max(a.firsts||0,b.firsts||0); out.nrev=Math.max(a.nrev||0,b.nrev||0);
+    const ta=totalsOf(a),tb=totalsOf(b);
+    out.totals={baseReviews:Math.max(ta.baseReviews,tb.baseReviews),baseFirsts:Math.max(ta.baseFirsts,tb.baseFirsts),devices:{}};
+    for(const id of new Set([...Object.keys(ta.devices),...Object.keys(tb.devices)])){
+      const da=ta.devices[id]||{},db=tb.devices[id]||{};out.totals.devices[id]={};
+      for(const k of ['reviews','undone','firsts'])out.totals.devices[id][k]=Math.max(da[k]||0,db[k]||0);
+    }
+    refreshTotals(out);
     if((b.tp||0)>(a.tp||0)) { out.newPer=b.newPer; out.tp=b.tp; }
     return out;
   }
@@ -123,6 +163,6 @@ const Progress = (() => {
     for(const k of ['favorites','lessonSeen','lessonPassed']) if(object(input[k])) out[k]=Object.fromEntries(Object.entries(input[k]).map(([w,v])=>[map[w]??w,v]));
     return out;
   }
-  return {fresh,validate,merge,commit,rename};
+  return {fresh,validate,merge,commit,rename,bump,reviewDays};
 })();
 if(typeof module!=='undefined') module.exports=Progress;

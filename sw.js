@@ -1,7 +1,7 @@
 // Menyomi offline cache. The version changes with every build so a new page replaces the old one.
-const V='menyomi-67dfbe2032dd'; self.addEventListener('message',e=>{ if(e.data==='skip') self.skipWaiting(); }); const CORE=['./','index.html','manifest.webmanifest','voice.mp3','icon-192.png','icon-512.png','icon-180.png','icon-32.png'];
+const V='menyomi-6a3a71e303a4',DRAW_CACHE='menyomi-dessins-11ad50551fc5'; self.addEventListener('message',e=>{ if(e.data==='skip') self.skipWaiting(); }); const CORE=['./','index.html','manifest.webmanifest','voice.mp3','icon-192.png','icon-512.png','icon-180.png','icon-32.png'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())); });
-self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('menyomi-')&&k!==V&&k!=='menyomi-fonts'&&k!=='menyomi-dessins'&&k!=='menyomi-state').map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
+self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('menyomi-')&&k!==V&&k!=='menyomi-fonts'&&k!==DRAW_CACHE&&k!=='menyomi-state').map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('periodicsync',e=>{ if(e.tag!=='menyomi-daily') return; e.waitUntil((async()=>{
   const c=await caches.open('menyomi-state'); const r=await c.match('due.json'); if(!r) return; const st=await r.json(); if(!st.on) return;
   const day=new Date().toDateString(); const lr=await c.match('last.txt'); if(lr&&(await lr.text())===day) return;
@@ -13,7 +13,7 @@ self.addEventListener('fetch',e=>{ const u=new URL(e.request.url); if(e.request.
   if(u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com'){
     e.respondWith(caches.open('menyomi-fonts').then(async c=>{ const hit=await c.match(e.request); const net=fetch(e.request).then(r=>{ if(r.ok||r.type==='opaque') c.put(e.request,r.clone()); return r; }).catch(()=>hit); return hit||net; })); return; }
   if(u.origin!==location.origin) return;
-  if(u.pathname.includes('/dessins/')){ e.respondWith(caches.open('menyomi-dessins').then(async c=>{ const hit=await c.match(e.request); if(hit) return hit; const r=await fetch(e.request); if(r.ok) c.put(e.request,r.clone()); return r; })); return; }
+  if(u.pathname.includes('/dessins/')){ e.respondWith(caches.open(DRAW_CACHE).then(async c=>{ const hit=await c.match(e.request); if(hit) return hit; const r=await fetch(e.request); if(r.ok) c.put(e.request,r.clone()); return r; })); return; }
   if(e.request.mode==='navigate'){ e.respondWith(fetch(e.request).then(r=>{ if(!r.ok) return caches.match('index.html').then(hit=>hit||r); const cp=r.clone(); caches.open(V).then(c=>c.put('index.html',cp)); return r; }).catch(()=>caches.match('index.html'))); return; }
   e.respondWith(caches.match(e.request).then(h=>h||fetch(e.request)));
 });

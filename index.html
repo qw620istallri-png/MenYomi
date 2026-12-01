@@ -971,6 +971,35 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 @keyframes stland{0%{opacity:0;transform:scale(1.7) rotate(-6deg)}60%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:none}}
 .stland{animation:stland .42s cubic-bezier(.3,.7,.3,1) both}
 @media (prefers-reduced-motion:reduce){.stland{animation:none}}
+
+/* Review refinements: explicit categories, touch targets and narrow-screen calendar. */
+.feedback.near{color:var(--warn);margin:0 0 10px}
+.vcategory{display:none}
+.row2 select{max-width:45%;min-height:44px;background:var(--sheet);color:var(--ink);border:1px solid var(--rule);padding:6px;font:inherit}
+.hctl #stampbtn:hover{color:var(--ink)}
+.rc-nav button{min-width:44px;min-height:44px;padding:4px 10px}
+.rcal{padding-top:60px}
+.rc-dd[data-doodle="0"]{left:12px!important;top:4px!important;max-width:40px}
+.rc-dd[data-doodle="2"]{left:64px!important;top:8px!important;max-width:46px}
+.book .cell .open-words{font:600 13px var(--f-body);color:#4d4438;text-decoration:underline;text-underline-offset:3px}
+.ck-shortcuts{display:flex;gap:12px;margin:0 0 14px;font-size:15px}
+.dictionary-meanings{margin-top:12px;font-size:15px}.dictionary-meanings p{margin:6px 0}
+@media(max-width:700px){
+ .vcategory{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:0 0 12px;font-weight:700}
+ .vcategory select{width:100%;min-width:0;min-height:44px;background:var(--sheet);color:var(--ink);border:2px solid var(--rule);padding:8px;font:inherit}
+ .vtabs button:not([data-v="all"]):not([data-v="favorites"]):not([data-v="phrases"]){display:none}
+}
+@media(max-width:380px){
+ .rcal{padding-inline:14px}
+ .rc-top{grid-template-columns:auto minmax(0,1fr);gap:10px}
+ .rc-num{font-size:76px}.rc-old{justify-self:end}
+ .rc-meta{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;justify-items:start;text-align:left;gap:4px 8px}
+ .rc-meta .m{grid-row:1;grid-column:1;font-size:20px;overflow-wrap:anywhere}
+ .rc-meta .y{grid-row:1;grid-column:2;font-size:12px;letter-spacing:0}
+ .rc-meta .s{grid-row:2;grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){#idraw,#idraw.on,header.top,html.idle header.top{transition:none}}
+
 </style>
 
 <div id="ground" aria-hidden="true"></div>
@@ -1070,6 +1099,7 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 <section class="view" id="v-carnet"></section>
 <section class="view" id="v-vocab">
   <div class="vhead"><input class="field search" id="vsearch" type="search" placeholder="tori, 鶏, とり, poulet…" data-en-ph="tori, 鶏, とり, chicken…" aria-label="Chercher un mot" data-en-al="Search a word"><span class="mono" id="vcount" style="color:var(--mute)"></span><span id="vlf"></span></div>
+  <label class="vcategory"><span data-en="Category">Catégorie</span><select id="vcategory" aria-label="Catégorie" data-en-al="Category"></select></label>
   <div class="vtabs" id="vtabs" role="group" aria-label="Classement"></div>
   <div id="vbody"></div>
   <nav class="vidx" id="vidx" aria-label="あかさたな"></nav>
@@ -1088,8 +1118,24 @@ const Progress = (() => {
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const finite = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER;
   const dict = () => Object.create(null);
-  const localDay=t=>{const d=new Date(t-4*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const localDay=t=>{const d=new Date(t);if(d.getHours()<4)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const fresh = () => ({version:2,cards:{},day:'',newToday:0,newBase:0,newPer:10,todayIds:[],extraNew:0,queue:[],removed:{},favorites:{},activity:{},activityRemoved:{},legacyDays:{},lessonSeen:{},lessonPassed:{},days:{},rdays:[],stamps:{},firsts:0,nrev:0});
+  // Per-device grow-only components: merging is idempotent and concurrent work adds up.
+  // Undo increments its own component, so an old snapshot cannot resurrect a review.
+  const totalsOf=s=>s.totals||{baseReviews:s.nrev||0,baseFirsts:s.firsts||0,devices:{}};
+  function refreshTotals(s){
+    const t=totalsOf(s);s.totals=t;
+    s.nrev=Math.max(0,t.baseReviews+Object.values(t.devices).reduce((n,d)=>n+d.reviews-d.undone,0));
+    s.firsts=t.baseFirsts+Object.values(t.devices).reduce((n,d)=>n+d.firsts,0);
+  }
+  function bump(s,device,field){
+    s.totals=structuredClone(totalsOf(s));
+    const d=s.totals.devices[device]||={reviews:0,undone:0,firsts:0};d[field]++;refreshTotals(s);
+  }
+  function reviewDays(s){
+    const days=new Set([...(s.rdays||[]),...Object.keys(s.days||{}).filter(d=>s.days[d][1]>0)]);
+    return [...days].filter(d=>!(s.rdaysRemoved?.[d]>= (s.rdaysAt?.[d]||0))||s.days?.[d]?.[1]>0).sort();
+  }
   function validate(input, ids, words) {
     if(!object(input)||!object(input.cards)||Object.keys(input.cards).length>10000) return null;
     const out=fresh(), cardSet=new Set(ids), wordSet=new Set(words);
@@ -1144,6 +1190,21 @@ const Progress = (() => {
     for(const [k,at] of Object.entries(input.stamps||{})) { if(!/^[a-z_]{1,24}$/.test(k)||!finite(at)) return null; out.stamps[k]=at; }
     for(const key of ['firsts','nrev']) { if(input[key]!==undefined&&(!finite(input[key])||!Number.isInteger(input[key]))) return null; out[key]=input[key]||0; }
     if(input.nrev===undefined) out.nrev=Object.values(out.days).reduce((a,v)=>a+v[1],0);
+    if(input.totals!==undefined){
+      const t=input.totals;
+      if(!object(t)||!finite(t.baseReviews)||!Number.isInteger(t.baseReviews)||!finite(t.baseFirsts)||!Number.isInteger(t.baseFirsts)||!object(t.devices)||Object.keys(t.devices).length>10000)return null;
+      out.totals={baseReviews:t.baseReviews,baseFirsts:t.baseFirsts,devices:dict()};
+      for(const [id,d] of Object.entries(t.devices)){
+        if(!/^[a-zA-Z0-9_-]{1,80}$/.test(id)||!object(d)||!['reviews','undone','firsts'].every(k=>finite(d[k])&&Number.isInteger(d[k]))||d.undone>d.reviews)return null;
+        out.totals.devices[id]={reviews:d.reviews,undone:d.undone,firsts:d.firsts};
+      }
+    }
+    refreshTotals(out);
+    for(const field of ['rdaysAt','rdaysRemoved']){
+      if(input[field]!==undefined&&!object(input[field]))return null;out[field]=dict();
+      for(const [d,at] of Object.entries(input[field]||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!finite(at))return null;out[field][d]=at;}
+    }
+    out.rdays=reviewDays(out);
     if(input.legacyDays===undefined) for(const [d,counts] of Object.entries(out.days)) {const es=Object.values(out.activity[d]||{});out.legacyDays[d]=[Math.max(0,counts[0]-es.filter(e=>e.ok).length),Math.max(0,counts[1]-es.length)];}
     if(input.newBase===undefined) out.newBase=Math.max(0,out.newToday-Object.values(out.cards).filter(c=>c.introduced&&localDay(c.introduced)===out.day).length);
     for(const [id,at] of Object.entries(out.removed)) if(out.cards[id]&&(out.cards[id].at||0)<=at) delete out.cards[id];
@@ -1180,10 +1241,19 @@ const Progress = (() => {
     const introduced=Object.values(out.cards).filter(c=>c.introduced&&dayKey(c.introduced)===out.day).length;
     out.newToday=(out.newBase||0)+introduced;
     for(const [d,v] of Object.entries(out.activity)) { const es=Object.values(v), m=out.legacyDays[d]||[0,0]; out.days[d]=[m[0]+es.filter(e=>e.ok).length,m[1]+es.length]; }
+    out.rdaysAt=latest(a.rdaysAt,b.rdaysAt);out.rdaysRemoved=latest(a.rdaysRemoved,b.rdaysRemoved);
+    // Another device may still have a valid review on a locally undone day.
+    for(const [d,counts] of Object.entries(out.days))if(counts[1]&&out.rdaysRemoved[d]&&(out.rdaysAt[d]||0)<=out.rdaysRemoved[d])out.rdaysAt[d]=out.rdaysRemoved[d]+1;
     for(const d of Object.keys(out.days).sort().slice(0,-90)) for(const key of ['days','legacyDays','activity','activityRemoved']) delete out[key][d];
-    out.rdays=[...new Set([...(a.rdays||[]),...(b.rdays||[]),...Object.keys(out.days).filter(d=>out.days[d][1]>0)])].sort();
+    out.rdays=[...new Set([...(a.rdays||[]),...(b.rdays||[])])];out.rdays=reviewDays(out);
     out.stamps={...(b.stamps||{})}; for(const [k,at] of Object.entries(a.stamps||{})) if(!out.stamps[k]||at<out.stamps[k]) out.stamps[k]=at;
-    out.firsts=Math.max(a.firsts||0,b.firsts||0); out.nrev=Math.max(a.nrev||0,b.nrev||0);
+    const ta=totalsOf(a),tb=totalsOf(b);
+    out.totals={baseReviews:Math.max(ta.baseReviews,tb.baseReviews),baseFirsts:Math.max(ta.baseFirsts,tb.baseFirsts),devices:{}};
+    for(const id of new Set([...Object.keys(ta.devices),...Object.keys(tb.devices)])){
+      const da=ta.devices[id]||{},db=tb.devices[id]||{};out.totals.devices[id]={};
+      for(const k of ['reviews','undone','firsts'])out.totals.devices[id][k]=Math.max(da[k]||0,db[k]||0);
+    }
+    refreshTotals(out);
     if((b.tp||0)>(a.tp||0)) { out.newPer=b.newPer; out.tp=b.tp; }
     return out;
   }
@@ -1208,7 +1278,7 @@ const Progress = (() => {
     for(const k of ['favorites','lessonSeen','lessonPassed']) if(object(input[k])) out[k]=Object.fromEntries(Object.entries(input[k]).map(([w,v])=>[map[w]??w,v]));
     return out;
   }
-  return {fresh,validate,merge,commit,rename};
+  return {fresh,validate,merge,commit,rename,bump,reviewDays};
 })();
 if(typeof module!=='undefined') module.exports=Progress;
 
@@ -1269,14 +1339,15 @@ const isKanji = c => /[一-鿿〇]/.test(c);
 const isKana = c => /[぀-ヿ]/.test(c);
 const SMALLKANA = 'ゃゅょっぁぃぅぇぉャュョッァィゥェォ';
 const WORDS = DATA.words; const WMAP = Object.fromEntries(WORDS.map(w=>[w[0],w]));
+const MENU_MEANINGS={米:['riz','rice'],瓶:['bouteille','bottle'],生:['cru, frais ; pression (bière)','raw, fresh; draught (beer)'],並:['portion standard','regular portion'],盛:['portion, servir généreusement','portion, generous serving'],定:['fixé ; menu composé','fixed; set meal'],酒:['alcool, saké','alcohol, sake'],茶:['thé','tea'],牛:['bœuf','beef'],豚:['porc','pork'],鶏:['poulet','chicken'],魚:['poisson','fish'],貝:['coquillage','shellfish'],串:['brochette','skewer'],丼:['bol garni','rice bowl'],汁:['soupe, bouillon','soup, broth'],辛:['piquant','spicy'],焼:['griller, cuire','grill, roast'],揚:['frire','deep-fry'],煮:['mijoter','simmer']};
 function kInfo(c){
   const k=K[c], d=KD[c];
   const mean = k ? k[0] : d ? (kdMean(d,3) || FRO[c] || RADFR[c] || d[1].slice(0,3).join(', ')) : (FRO[c]||RADFR[c]||'');
   const on = k ? k[1] : d ? d[2].join('・') || '—' : '—';
   const kun = k ? k[2] : d ? d[3].map(x=>x.replace('.','(')+(x.includes('.')?')':'')).slice(0,4).join('・') || '—' : '—';
-  return {mean, on, kun, note: k?k[4]:'', comps:k?k[3]:null, jlpt:d?d[7]:null, grade:d?d[5]:null, strokes:KVG[c]?KVG[c].d.length:(d?d[4]:null)};
+  return {mean:MENU_MEANINGS[c]?MENU_MEANINGS[c][LANG==='en'?1:0]:mean, dictionaryMean:MENU_MEANINGS[c]?mean:'', on, kun, note: k?k[4]:'', comps:k?k[3]:null, jlpt:d?d[7]:null, grade:d?d[5]:null, strokes:KVG[c]?KVG[c].d.length:(d?d[4]:null)};
 }
-function compMean(e){ if(K[e]) return K[e][0]; if(RADFR[e]) return RADFR[e]; const d=KD[e]; if(d) return kdMean(d,2)||FRO[e]||d[1].slice(0,2).join(', '); return FRO[e]||''; }
+function compMean(e){ if(MENU_MEANINGS[e])return MENU_MEANINGS[e][LANG==='en'?1:0]; if(K[e]) return K[e][0]; if(RADFR[e]) return RADFR[e]; const d=KD[e]; if(d) return kdMean(d,2)||FRO[e]||d[1].slice(0,2).join(', '); return FRO[e]||''; }
 
 // ---------- utils
 function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1310,11 +1381,17 @@ function romaji1(s){ s=toHira(s); let out=''; const ch=[...s];
     if(c==='ん' && n && /^[aiueoy]/.test(KR[n]||'')) r="n'";
     out+=r; }
   return out; }
-function normRo(s){ s=s.toLowerCase().normalize('NFC').replace(/ā/g,'aa').replace(/ī/g,'ii').replace(/ū/g,'uu').replace(/ē/g,'ee').replace(/ō|ô/g,'ou').replace(/[^a-z]/g,'');
+function normRo(s,keepLength=false){ s=s.toLowerCase().normalize('NFC').replace(/ā/g,'aa').replace(/ī/g,'ii').replace(/ū/g,'uu').replace(/ē/g,'ee').replace(/ō|ô/g,'ou').replace(/[^a-z]/g,'');
   s=s.replace(/sy([aou])/g,'sh$1').replace(/ty([aou])/g,'ch$1').replace(/(zy|jy)([aou])/g,'j$2').replace(/si/g,'shi').replace(/ti/g,'chi').replace(/tu/g,'tsu').replace(/hu/g,'fu').replace(/zi/g,'ji').replace(/cch/g,'tch').replace(/wo/g,'o').replace(/m([bpm])/g,'n$1').replace(/nn/g,'n');
+  if(keepLength)return s.replace(/ou|oo/g,'ō').replace(/uu/g,'ū').replace(/aa/g,'ā').replace(/ii/g,'ī').replace(/ee|ei/g,'ē');
   s=s.replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/aa/g,'a').replace(/ii/g,'i').replace(/ee/g,'e').replace(/ei/g,'e'); return s; }
 function checkAnswer(input, word, reading){ const v=input.trim(); if(!v) return null; if(v===word) return true;
   const ro = normRo(/[぀-ヿ]/.test(v) ? romaji1(v) : v); return ro===normRo(romaji1(reading))||ro===normRo(toRomaji(reading)); }
+function readingNote(input,word,reading){
+  if(input.trim()===word||!checkAnswer(input,word,reading))return '';
+  const ro=/[぀-ヿ]/.test(input)?romaji1(input):input;
+  return normRo(ro,true)===normRo(romaji1(reading),true)||normRo(ro,true)===normRo(toRomaji(reading),true)?'':tr('Accepté : attention à la voyelle longue.','Accepted: watch the long vowel.');
+}
 const NUMK=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
 function numReading(n){ const parts=[]; const th=Math.floor(n/1000), h=Math.floor(n%1000/100), te=Math.floor(n%100/10), u=n%10;
   if(th) parts.push(th===1?'せん':th===3?'さんぜん':th===8?'はっせん':NUMK[th]+'せん');
@@ -2077,14 +2154,45 @@ function shortTicket(m,r,vw){ const its=shuffle(r,m.flat.filter(x=>!x.kind&&type
   const L=[...(ID.logo?[{logo:DCH[ID.logo]}]:[]),{t:m.shop.jp,c:1,big:[...m.shop.jp].length<=8?1:0,sign:1,band:ID.band},{gap:6},{t:nowStamp(r,ID.cols<28)},{gap:4},...its.map(x=>({t:x.w,p:yen(x.price),item:x})),{rule:ID.rule==='double'?'eq':'dots'},{t:'合計',p:yen(sum),big:1,word:'合計',price:sum},{gap:8}];
   return {lines:L,seed:m.seed+67,cols:ID.cols,width,style:{bold:ID.bold}}; }
 
+// Pure FSRS scheduling and the local 4 AM study-day boundary.
+const Scheduler=(()=>{
+  const MIN=60e3,DAY=864e5,DAY0=4;
+  const dayKey=t=>{const d=new Date(t);if(d.getHours()<DAY0)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const dayStart=(n,now=Date.now())=>{const d=new Date(now);if(d.getHours()<DAY0)d.setDate(d.getDate()-1);d.setHours(DAY0,0,0,0);d.setDate(d.getDate()+n);return d.getTime();};
+  const dueIn=(ivl,now=Date.now())=>dayStart(Math.max(1,Math.round(ivl)),now);
+// FSRS-4.5 (default weights): each card keeps a stability s (days until recall falls to 90 %) and a difficulty d.
+// Short learning steps stay for new and forgotten cards; cards from the old SM-2 start from their interval and ease.
+const FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
+const fR=(t,st)=>Math.pow(1+19/81*t/st,-0.5), fD0=G=>Math.min(10,Math.max(1,FW[4]-(G-3)*FW[5]));
+const fNextD=(d,G)=>Math.min(10,Math.max(1,FW[7]*fD0(3)+(1-FW[7])*(d-FW[6]*(G-3))));
+const fRecall=(d,st,r,G)=>st*(Math.exp(FW[8])*(11-d)*Math.pow(st,-FW[9])*(Math.exp(FW[10]*(1-r))-1)*(G===2?FW[15]:1)*(G===4?FW[16]:1)+1);
+const fForget=(d,st,r)=>Math.min(st,FW[11]*Math.pow(d,-FW[12])*(Math.pow(st+1,FW[13])-1)*Math.exp(FW[14]*(1-r)));
+const fState=c=>c.s>0&&c.d>0? {s:c.s,d:c.d} : {s:Math.max(.5,c.ivl||1),d:Math.min(10,Math.max(1,5-((c.ease||2.5)-2.5)*4))};
+function schedule(c,g,now=Date.now()){ c=c?{...c}:{ivl:0,ease:2.5,reps:0,lapses:0,due:0}; const G=g+1;
+  if(c.reps===0){ // learning (new, or just forgotten): minutes-long steps, then a first interval in days
+    if(!c.lapses){ c.s=FW[G-1]; c.d=fD0(G); } else if(!(c.s>0&&c.d>0)) Object.assign(c,fState(c));
+    if(g===0) c.due=now+(c.lapses?10:1)*MIN; else if(g===1) c.due=now+6*MIN;
+    else { c.reps=1; c.ivl=g===2? Math.max(1,c.lapses?Math.round(c.s):1) : Math.max(2,Math.round(c.s*(c.lapses?FW[16]:1))); c.due=dueIn(c.ivl,now); } }
+  else { const st=fState(c), t=Math.max(0,(now-(c.lr||c.due-(c.ivl||0)*DAY))/DAY), r=fR(t,st.s);
+    if(g===0){ c.s=Math.max(.1,fForget(st.d,st.s,r)); c.lapses++; c.reps=0; c.ivl=1; c.due=now+10*MIN; }
+    else { c.s=fRecall(st.d,st.s,r,G); c.ivl=Math.min(36500,Math.max(1,Math.round(c.s))); c.reps++; c.due=dueIn(c.ivl,now); }
+    c.d=fNextD(st.d,G); }
+  c.ease=Math.round(Math.min(3.5,Math.max(1.3,2.5+(5-c.d)/4))*100)/100; // kept for older app versions that sync the same save
+  c.lr=now; c.at=now; return c; }
+  return {schedule,dayKey,dayStart,dueIn};
+})();
+if(typeof module!=='undefined')module.exports=Scheduler;
+
+
 // ---------- SRS (FSRS)
 const SKEY='kanjipinceau.v2'; let S=store.get(SKEY,Progress.fresh()); if(!S||typeof S!=='object') S=Progress.fresh();
 const MIN=60e3, DAY=864e5;
+// One component per live page prevents simultaneous tabs from overwriting each other's counts.
+const COUNTER_DEVICE=crypto.randomUUID();
 // days follow the local calendar and turn over at 4 AM (a late-night session still counts for the evening)
-const DAY0=4; const dayKey=t=>{ const d=new Date(t-DAY0*36e5); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const DAY0=4; const dayKey=Scheduler.dayKey;
 const today=()=>dayKey(Date.now());
-const dayStart=n=>{ const d=new Date(Date.now()-DAY0*36e5); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); d.setHours(DAY0); return d.getTime(); };
-const dueIn=ivl=>dayStart(Math.max(1,Math.round(ivl)));
+const dayStart=n=>Scheduler.dayStart(n),dueIn=ivl=>Scheduler.dueIn(ivl);
 function rollDay(){ if(S.day!==today()){ S.day=today(); S.newToday=0; S.newBase=0; S.extraNew=0; S.todayIds=[]; return true; } return false; } rollDay();
 S.todayIds=S.todayIds||[]; S.extraNew=S.extraNew||0; let SESSION=null, TESTRES=null; let SKON=false; try{ SKON=localStorage.getItem('menyomi.skills')==='1'; }catch(e){}
 const CORE_ORDER=['定食','焼鳥','唐揚げ','刺身','枝豆','冷奴','味噌汁','生ビール','日本酒','焼魚','親子丼','牛丼','天丼','ご飯','大盛','並','お品書き','本日のおすすめ','飲物','焼物','揚物','一品料理','麺類','醤油ラーメン','味噌ラーメン','塩ラーメン','餃子','炒飯','蕎麦','ざる蕎麦','うどん','天ぷら'];
@@ -2111,13 +2219,21 @@ const validateState=v=>Progress.validate(Progress.rename(v,RENAMED),CARDS,WORDS.
 { const valid=validateState(S); if(!valid){ store.set('menyomi.recovery',S,true); S=Progress.fresh(); setTimeout(()=>toast(tr('Une sauvegarde illisible a été conservée pour récupération.','An unreadable save was kept for recovery.')),0); } else S=valid; rollDay(); }
 let LAST_GRADE=null, reviewPad=null, REPLAY_ID=null;
 const copySession=x=>x?{...x,q:x.q.slice(),...(x.seen?{seen:new Set(x.seen)}:{})}:null;
-function rememberGrade(id){ LAST_GRADE={id,state:structuredClone(S),session:copySession(SESSION)}; }
+function rememberGrade(id){ LAST_GRADE={id,state:structuredClone(S),session:copySession(SESSION),counted:false}; }
 function undoGrade(){
   if(!LAST_GRADE) return; cancelAuto(); const u=LAST_GRADE; LAST_GRADE=null;
   const now=Math.max(Date.now(),(S.cards[u.id]?.at||0)+1);
   if(u.state.cards[u.id]) S.cards[u.id]={...u.state.cards[u.id],at:now};
   else { delete S.cards[u.id]; S.removed[u.id]=now; }
-  S.newToday=u.state.newToday; S.todayIds=u.state.todayIds.slice(); S.days=u.state.days; S.activity=u.state.activity; if(!u.state.activity[today()]?.[u.id]&&!u.state.todayIds.includes(u.id)){ (S.activityRemoved[today()]||={})[u.id]=now; }
+  const d=u.state.day||today();
+  if(S.day===d){S.newToday=(S.newBase||0)+Object.values(S.cards).filter(c=>c.introduced&&dayKey(c.introduced)===d).length;if(!u.state.todayIds.includes(u.id))S.todayIds=S.todayIds.filter(id=>id!==u.id);}
+  if(u.counted){
+    Progress.bump(S,COUNTER_DEVICE,'undone');
+    delete (S.activity[d]||{})[u.id];(S.activityRemoved[d]||={})[u.id]=now;
+    const es=Object.values(S.activity[d]||{}),base=S.legacyDays[d]||[0,0];
+    S.days[d]=[base[0]+es.filter(e=>e.ok).length,base[1]+es.length];
+    if(!S.days[d][1]){(S.rdaysRemoved||={})[d]=now;S.rdays=Progress.reviewDays(S);}
+  }
   REPLAY_ID=u.id; SESSION=copySession(u.session); if(!SESSION) S.queue=[u.id,...S.queue.filter(id=>id!==u.id)];
   store.set(SKEY,S); showCard(); toast(tr('Dernière évaluation annulée.','Last rating undone.'));
 }
@@ -2138,25 +2254,7 @@ function nextCard(){ if(REPLAY_ID) return REPLAY_ID; if(SESSION){ if(SESSION.q.l
   const lk=(RECENT[RECENT.length-1]||'')[0], pickFresh=l=>l.find(id=>fresh(id)&&id[0]!==lk)||l.find(fresh); const f=pickFresh(due)||(qd&&fresh(qd)?qd:null)||pickFresh(nw); if(f) return f;
   if(due.length) return due[0]; if(qd) return qd; if(nw.length) return nw[0];
   const soon=CARDS.filter(id=>S.cards[id]&&S.cards[id].due<=now+20*MIN).sort((a,b)=>S.cards[a].due-S.cards[b].due); return soon.find(fresh)||soon[0]||null; }
-// FSRS-4.5 (default weights): each card keeps a stability s (days until recall falls to 90 %) and a difficulty d.
-// Short learning steps stay for new and forgotten cards; cards from the old SM-2 start from their interval and ease.
-const FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
-const fR=(t,st)=>Math.pow(1+19/81*t/st,-0.5), fD0=G=>Math.min(10,Math.max(1,FW[4]-(G-3)*FW[5]));
-const fNextD=(d,G)=>Math.min(10,Math.max(1,FW[7]*fD0(3)+(1-FW[7])*(d-FW[6]*(G-3))));
-const fRecall=(d,st,r,G)=>st*(Math.exp(FW[8])*(11-d)*Math.pow(st,-FW[9])*(Math.exp(FW[10]*(1-r))-1)*(G===2?FW[15]:1)*(G===4?FW[16]:1)+1);
-const fForget=(d,st,r)=>Math.min(st,FW[11]*Math.pow(d,-FW[12])*(Math.pow(st+1,FW[13])-1)*Math.exp(FW[14]*(1-r)));
-const fState=c=>c.s>0&&c.d>0? {s:c.s,d:c.d} : {s:Math.max(.5,c.ivl||1),d:Math.min(10,Math.max(1,5-((c.ease||2.5)-2.5)*4))};
-function schedule(c,g){ c=c?{...c}:{ivl:0,ease:2.5,reps:0,lapses:0,due:0}; const now=Date.now(), G=g+1;
-  if(c.reps===0){ // learning (new, or just forgotten): minutes-long steps, then a first interval in days
-    if(!c.lapses){ c.s=FW[G-1]; c.d=fD0(G); } else if(!(c.s>0&&c.d>0)) Object.assign(c,fState(c));
-    if(g===0) c.due=now+(c.lapses?10:1)*MIN; else if(g===1) c.due=now+6*MIN;
-    else { c.reps=1; c.ivl=g===2? Math.max(1,c.lapses?Math.round(c.s):1) : Math.max(2,Math.round(c.s*(c.lapses?FW[16]:1))); c.due=dueIn(c.ivl); } }
-  else { const st=fState(c), t=Math.max(0,(now-(c.lr||c.due-(c.ivl||0)*DAY))/DAY), r=fR(t,st.s);
-    if(g===0){ c.s=Math.max(.1,fForget(st.d,st.s,r)); c.lapses++; c.reps=0; c.ivl=1; c.due=now+10*MIN; }
-    else { c.s=fRecall(st.d,st.s,r,G); c.ivl=Math.min(36500,Math.max(1,Math.round(c.s))); c.reps++; c.due=dueIn(c.ivl); }
-    c.d=fNextD(st.d,G); }
-  c.ease=Math.round(Math.min(3.5,Math.max(1.3,2.5+(5-c.d)/4))*100)/100; // kept for older app versions that sync the same save
-  c.lr=now; c.at=now; return c; }
+function schedule(c,g){return Scheduler.schedule(c,g);}
 const fmtDelay=ms=>{const m=ms/MIN; if(m<60) return Math.round(m)+' min'; const d=ms/DAY; if(d<1) return Math.round(m/60)+' h'; if(d<30) return Math.round(d)+tr(' j',' d'); return Math.round(d/30)+tr(' mois',' mo');};
 // next card: the old one fades up and out, the new one settles in (short, so the flow stays quick)
 let SWAP=false;
@@ -2170,9 +2268,9 @@ function swapCard(){ const el=document.getElementById('card'); const still=match
   out.onfinish=go; out.oncancel=()=>{ if(SWAP){ SWAP=false; showCard(); } }; }
 function grade(id,g){ if(SWAP) return; rememberGrade(id); if(!SESSION) seen(id); REPLAY_ID=null; cancelAuto(); if(SESSION){ if(SESSION.test&&!SESSION.seen.has(id)){ SESSION.seen.add(id); SESSION.n++; if(g===0){ S.cards[id]=schedule(S.cards[id],0); store.set(SKEY,S); } else SESSION.ok++; }
     SESSION.q.shift(); if(g===0) SESSION.q.push(id); swapCard(); return; }
-  const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); } store.set(SKEY,S); swapCard(); }
+  const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); LAST_GRADE.counted=true; } store.set(SKEY,S); swapCard(); }
 // one entry per day: [right at first try, cards seen]; rdays keeps every day with a review for good (no streaks: only the total counts)
-function logDay(ok,id){ if(id){ const entries=S.activity[today()]||(S.activity[today()]={}); entries[id]||={ok,at:Date.now()}; const dates=Object.keys(S.activity).sort(); while(dates.length>90) delete S.activity[dates.shift()]; } const d=S.days||(S.days={}); const k=today(); const e=d[k]||(d[k]=[0,0]); e[1]++; S.rdays=S.rdays||[]; if(!S.rdays.includes(k)){ S.rdays.push(k); S.rdays.sort(); } S.nrev=(S.nrev||0)+1; if(ok) e[0]++; const ks=Object.keys(d).sort(); while(ks.length>90) delete d[ks.shift()]; }
+function logDay(ok,id){ if(id){ const entries=S.activity[today()]||(S.activity[today()]={}); entries[id]||={ok,at:Date.now()}; const dates=Object.keys(S.activity).sort(); while(dates.length>90) delete S.activity[dates.shift()]; } const d=S.days||(S.days={}); const k=today(); const e=d[k]||(d[k]=[0,0]); e[1]++; S.rdays=S.rdays||[]; if(!S.rdays.includes(k)){ S.rdays.push(k); S.rdays.sort(); } (S.rdaysAt||={})[k]=Math.max(Date.now(),(S.rdaysRemoved?.[k]||0)+1); Progress.bump(S,COUNTER_DEVICE,'reviews'); if(ok) e[0]++; const ks=Object.keys(d).sort(); while(ks.length>90) delete d[ks.shift()]; }
 function redoToday(){ REPLAY_ID=null; LAST_GRADE=null; TESTRES=null; SESSION={q:shuffle(rng(newSeed()),S.todayIds.slice())}; showCard(); }
 function nextSet(){ TESTRES=null; S.extraNew+=S.newPer; store.set(SKEY,S); showCard(); }
 const PHONE=()=>matchMedia('(max-width:700px)').matches; const DESK=()=>matchMedia('(min-width:1000px)').matches;
@@ -2279,14 +2377,14 @@ function showCard(){
       <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(w[2])}</b></div>
       <form class="answerbar" id="pform" autocomplete="off"><input id="pin" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div class="stage" id="pst" hidden><canvas id="pc"></canvas></div><div id="pans"></div>`;
-    const reveal=res=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
-      a.innerHTML=`${res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
-        ${desk?'':'<div class="stage" style="min-height:0"><canvas id="pc"></canvas></div><div style="height:12px"></div>'}<div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?2:0)}`;
+    const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
+      a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
+        ${desk?'':'<div class="stage" style="min-height:0"><canvas id="pc"></canvas></div><div style="height:12px"></div>'}<div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       const ps=desk? el.querySelector('#pst') : a.querySelector('.stage'); if(desk) ps.hidden=false; const r=rng(newSeed()); const m=pick(r,MEDIA); const n=[...key].length; const box=ps.clientWidth-52; const pvh=desk? ps.clientHeight-64 : innerHeight*0.42;
       textCanvas(ps.querySelector('#pc'),key,{seed:newSeed(),writer:makeWriter(r,pick(r,['kaisho','hurry','gyosho']),m.tool),size:Math.floor(clamp(m.v?Math.min(desk?160:110,pvh/(n*0.95+0.6)):Math.min(desk?180:120,box/(n*0.95+0.6)),40,desk?180:120)),vertical:m.v,surface:m.surface,color:m.color,pad:0.32});
       a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
     el.querySelector('#pform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#pin').value; if(!v.trim()){ if(PHONE()) reveal(null); else el.querySelector('#pin').focus(); return; }
-      const alts=WORDS.filter(x=>x[2]===w[2]); reveal(alts.some(x=>checkAnswer(v,x[0],x[1])===true)); };
+      const alts=WORDS.filter(x=>x[2]===w[2]),matches=alts.filter(x=>checkAnswer(v,x[0],x[1])===true); reveal(!!matches.length,matches.length&&matches.every(x=>readingNote(v,x[0],x[1]))?readingNote(v,matches[0][0],matches[0][1]):''); };
     el.querySelector('#preveal').onclick=()=>reveal(null); return; }
   if(kind==='r'||first){
     const w=WMAP[key]; let seed=newSeed();
@@ -2307,11 +2405,11 @@ function showCard(){
     el.querySelector('#rwatch').onclick=()=>draw(true);
     el.querySelector('#rprint').onclick=e=>{ const w=el.querySelector('.stwrap'); const s=w.querySelector('.prtag'); if(s){ s.remove(); e.currentTarget.setAttribute('aria-pressed','false'); return; } w.insertAdjacentHTML('beforeend',`<span class="prtag" lang="ja">${esc(key)}</span>`); e.currentTarget.setAttribute('aria-pressed','true'); };
     if(first){ el.querySelector('#rgot').onclick=()=>{ if(SWAP) return; rememberGrade(id); seen(id); REPLAY_ID=null; cancelAuto(); S.newToday++; S.cards[id]={...schedule(null,0),introduced:Date.now()}; store.set(SKEY,S); swapCard(); }; return; }
-    const reveal=(res)=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('input,button').forEach(x=>x.disabled=true);
-      a.innerHTML=`${res===true?'<p class="feedback ok" style="margin:0 0 10px">'+tr('Juste !','Correct!')+'</p>':res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
-        <div class="answer"><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?2:0)}`;
+    const reveal=(res,note='')=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('input,button').forEach(x=>x.disabled=true);
+      a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?'<p class="feedback ok" style="margin:0 0 10px">'+tr('Juste !','Correct!')+'</p>':res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
+        <div class="answer"><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
-    el.querySelector('#rform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#rin').value; if(!v.trim()&&PHONE()){ reveal(null); return; } const r=checkAnswer(v,key,w[1]); if(r==null){el.querySelector('#rin').focus(); return;} reveal(r); };
+    el.querySelector('#rform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#rin').value; if(!v.trim()&&PHONE()){ reveal(null); return; } const r=checkAnswer(v,key,w[1]); if(r==null){el.querySelector('#rin').focus(); return;} reveal(r,readingNote(v,key,w[1])); };
     el.querySelector('#reveal').onclick=()=>reveal(null);
   } else {
     const k=kInfo(key); const ex=WORDS.find(w=>w[0].includes(key)&&w[0].length>1);
@@ -2579,7 +2677,7 @@ function openKanji(ch){ const body=document.getElementById('dlgbody'); const k=k
   const auto = comps.length>1 ? tr('Composé de ','Made of ')+comps.map(c=>`${c.e} (${compMean(c.e)||'?'})${c.pos&&POSFR[c.pos]?' '+POSFR[c.pos]:''}`).join(tr(' et ',' and '))+'.' : '';
   body.innerHTML=`<div class="dlg-top"><canvas id="dk"></canvas><div class="dlg-meta"><div class="mn">${esc(k.mean)}</div>
     <dl class="rdg"><dt>On</dt><dd>${esc(k.on)}<small>${esc(toRomaji(k.on.replace(/[—]/g,'')))}</small>${rdSay(k.on)}</dd><dt>Kun</dt><dd>${esc(k.kun)}<small>${esc(toRomaji(k.kun.replace(/[()—.\-]/g,'')))}</small>${rdSay(k.kun)}</dd><dt>${tr('Traits','Strokes')}</dt><dd>${k.strokes??'—'}</dd>${k.jlpt?`<dt>JLPT</dt><dd>N${k.jlpt}</dd>`:''}${k.grade?`<dt>${tr('École','School')}</dt><dd>${+k.grade<=6?tr('primaire, année ','primary, year ')+k.grade:tr('collège et après','secondary')}</dd>`:''}</dl>
-    <p style="margin:6px 0 0;font-size:17px">${esc(k.note||auto)}</p></div></div>
+    <p style="margin:6px 0 0;font-size:17px">${esc(k.note||auto)}</p>${k.dictionaryMean?`<details class="dictionary-meanings"><summary>${tr('Autres sens du dictionnaire','Dictionary meanings')}</summary><p>${esc(k.dictionaryMean)}</p></details>`:''}</div></div>
     ${comps.length?`<div><h3>${tr('Composants','Components')}</h3><div class="comps">${comps.map((c,i)=>`<div class="comp"><span class="k" style="background:${COLS[i%5]}">${esc(c.e)}</span><span><b>${esc(compMean(c.e)||tr('élément graphique','graphic element'))}</b>${c.pos&&POSFR[c.pos]?' · '+POSFR[c.pos]:''}${KD[c.e]&&c.e!==ch?` · <button class="btn" style="padding:2px 10px;font-size:14px" data-k="${esc(c.e)}">${tr('voir','see')}</button>`:''}</span></div>`).join('')}</div></div>`:''}
     <div><h3>${tr('Imprimé ou écrit à la main','Printed or handwritten')}</h3><div class="variants" id="dvar"></div><div class="row" style="margin-top:12px"><button class="btn" id="dregen">${tr('Autres mains ↻','Other hands ↻')}</button><a class="btn r" href="#atelier" id="dwrite">${tr('L’écrire','Write it')}</a>${knownKanji(ch)?'':reviewBtn('w:'+ch)}</div></div>
     ${words.length?`<div><h3>${tr('Sur les menus','On menus')}</h3><div class="vtable">${words.map(vRow).join('')}</div></div>`:''}`;
@@ -2823,7 +2921,7 @@ function clickItem(it,btn){
   if(mmode==='explore' || it.isHeader){ const was=btn.classList.contains('sel'); clearSel(); if(!was){ btn.classList.add('sel'); document.getElementById('board').classList.add('hassel'); showInfo(it,undefined,btn); } return; }
   if(target==null) return; score.n++;
   const tw=MENU.flat[target].w;
-  if(it===MENU.flat[target]||it.w===MENU.flat[target].w){ buzz(true); if(!qmiss){ S.firsts=(S.firsts||0)+1; store.set(SKEY,S); } score.ok++; streak++; btn.classList.add('good'); const note=qmiss?'':menuReview(tw,true); showInfo(it,true,btn,note); target=null; const sk=document.getElementById('qskip'); if(sk){ sk.textContent=tr('Suivant →','Next →'); sk.classList.add('go'); } }
+  if(it===MENU.flat[target]||it.w===MENU.flat[target].w){ buzz(true); if(!qmiss){ Progress.bump(S,COUNTER_DEVICE,'firsts'); store.set(SKEY,S); } score.ok++; streak++; btn.classList.add('good'); const note=qmiss?'':menuReview(tw,true); showInfo(it,true,btn,note); target=null; const sk=document.getElementById('qskip'); if(sk){ sk.textContent=tr('Suivant →','Next →'); sk.classList.add('go'); } }
   else { buzz(false); streak=0; const note=qmiss?'':menuReview(tw,false); qmiss=true; btn.classList.remove('bad'); void btn.offsetWidth; btn.classList.add('bad'); showInfo(it,false,btn,note); }
   updScore(); }
 function clearSel(){ document.querySelectorAll('.board .itm').forEach(b=>b.classList.remove('sel')); const bd=document.getElementById('board'); if(bd) bd.classList.remove('hassel'); hidePop(); }
@@ -2940,7 +3038,7 @@ function aList(){ const q=document.getElementById('aq').value, R=aFind(q), box=d
 function aOpen(){ const p=document.getElementById('asearch'), q=document.getElementById('aq'); AKNOWN=new Set(WRITABLE.filter(knownKanji)); p.hidden=false; document.getElementById('asel').setAttribute('aria-expanded','true'); q.value=''; aList(); q.focus(); }
 function aClose(){ const p=document.getElementById('asearch'); if(p.hidden) return; p.hidden=true; document.getElementById('asel').setAttribute('aria-expanded','false'); }
 function bindAtelier(){ const $=id=>document.getElementById(id);
-  const T=[['aghost','Modèle','Guide'],['aanim','Ordre des traits','Stroke order'],['ademo','Démonstration','Demo'],['aundo','Annuler','Undo'],['aclear','Effacer','Clear'],['acheck','Vérifier','Check']];
+  const T=[['aghost','Modèle','Guide'],['aanim','Ordre des traits : modèle numéroté','Stroke order: numbered guide'],['ademo','Démonstration : geste au pinceau','Demo: brush movement'],['aundo','Annuler','Undo'],['aclear','Effacer','Clear'],['acheck','Vérifier','Check']];
   for(const [id,fr,en] of T){ $(id).title=tr(fr,en); $(id).setAttribute('aria-label',tr(fr,en)); }
   $('aq').placeholder=tr('kanji, sens, lecture…','kanji, meaning, reading…'); $('asel').title=tr('Chercher un kanji','Search a kanji');
   $('asel').onclick=()=>$('asearch').hidden?aOpen():aClose();
@@ -3014,6 +3112,7 @@ const byKana=(a,b)=>toHira(a[1]).localeCompare(toHira(b[1]),'ja');
 function renderVocab(){
   const tabs=[['all','あ→ん',tr('Tous','All')],['favorites','保存',tr('Mes favoris','Saved words')],...Object.entries(TYPES).map(([k,t])=>[k,t.jp,t.fr.replace(/ \(.*\)/,'')]),['regions','名物',tr('Régions','Regions')],['mentions','表記',tr('Mentions et abréviations','Notices and short forms')],['phrases','店で',tr('Au restaurant','At the restaurant')]];
   document.getElementById('vtabs').innerHTML=tabs.map(([k,j,f])=>`<button data-v="${k}" aria-pressed="${k===vTab}"><span class="j">${esc(j)}</span>${esc(f)}</button>`).join('');
+  document.getElementById('vcategory').innerHTML=tabs.map(([k,j,f])=>`<option value="${k}"${k===vTab?' selected':''}>${esc(j)} · ${esc(f)}</option>`).join('');
   const q=document.getElementById('vsearch').value.trim().toLowerCase(), nq=normRo(q); let html='', n=0;
   const hit=w=>!q||w[0].includes(q)||w[1].includes(q)||toHira(w[1]).includes(toHira(q))||w[2].toLowerCase().includes(q)||(nq.length>1&&normRo(toRomaji(w[1])).includes(nq));
   if(q){ const list=WORDS.filter(w=>hit(w)&&(vTab!=='favorites'||favorite(w[0]))).sort(byKana); n=list.length; html=vGroup('検索',tr('Résultats','Results'),list)||'<p class="hint">'+tr('Aucun mot ne correspond.','No matching word.')+'</p>'; }
@@ -3026,6 +3125,7 @@ function renderVocab(){
   { const ix=document.getElementById('vidx'); const rows=vTab==='all'&&!q? [...html.matchAll(/data-j="(.)行"/g)].map(m=>m[1]) : []; ix.innerHTML=rows.map(r=>`<button type="button" lang="ja" data-ix="${r}">${r}</button>`).join(''); ix.hidden=rows.length<3; }
   document.getElementById('vlf').innerHTML=lfBar(); document.getElementById('vbody').innerHTML=html; document.getElementById('vcount').textContent=`${n} ${tr('mots','words')}`; const personal=document.getElementById('review-favorites'); if(personal) personal.onclick=reviewPersonal; }
 document.getElementById('vtabs').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; vTab=b.dataset.v; document.getElementById('vsearch').value=''; renderVocab(); });
+document.getElementById('vcategory').onchange=e=>{vTab=e.target.value;document.getElementById('vsearch').value='';renderVocab();};
 document.getElementById('vsearch').oninput=renderVocab;
 document.getElementById('vidx').addEventListener('click',e=>{ const b=e.target.closest('[data-ix]'); if(!b) return; const g=document.querySelector(`#vbody .vgroup[data-j="${b.dataset.ix}行"]`); if(g) g.scrollIntoView({block:'start',behavior:'auto'}); });
 document.getElementById('vbody').addEventListener('click',e=>{ if(e.target.closest('[data-k]')) return; const b=e.target.closest('.vrow'); if(!b) return;
@@ -3407,7 +3507,7 @@ function shopWords(k){ return TYPES[k]? [...new Set(TYPES[k].sections.flatMap(s=
 function shopPct(k){ const ws=shopWords(k); return ws.length? ws.filter(knownWord).length/ws.length : 0; }
 // a shop gets its stamp once 80 % of its words are read; a stamp stays even if a word slips later
 function checkStamps(){ const got=[]; S.stamps=S.stamps||{}; for(const s of SHOPS) if(TYPES[s[0]]&&!S.stamps[s[0]]&&shopPct(s[0])>=.8){ S.stamps[s[0]]=Date.now(); got.push(s); } if(got.length) store.set(SKEY,S); return got; }
-function reviewDays(){ const s=new Set(S.rdays||[]); for(const [d,v] of Object.entries(S.days||{})) if(v[1]) s.add(d); return s; }
+function reviewDays(){ return new Set(Progress.reviewDays(S)); }
 function tracks(){ const days=reviewDays().size, words=WORDS.filter(w=>knownWord(w[0])).length, kan=CARDS.filter(id=>id[0]==='w'&&S.cards[id]&&S.cards[id].reps>0).length;
   return [['日',tr('Jours de révision','Review days'),tr('jours avec une révision','days with a review'),days,[10,30,100,200,365]],
     ['語',tr('Mots lus','Words read'),tr('mots appris','words learned'),words,[10,50,100,250,500]],
@@ -3454,7 +3554,7 @@ const roma=rd=>rd.split(/\s+/).map(romaji1).join(' ');
 const CAL_DD=m=>[[['fuji','#3d5a7a'],['tsuru','#1b1712'],['kumo','#5d6e7e']],[['sakura','#d46a86'],['dango','#6f8f3a'],['kumo','#5d6e7e']],[['sun','#d9861c'],['nami','#2f6f9a'],['kumo','#5d6e7e']],[['momiji','#b5481e'],['icho','#c49a1c'],['kumo','#5d6e7e']]][Math.floor((m%12)/3)];
 let CKM=null; // month shown on the calendar: [year, month 1-12]
 let CKW=null; // layout the page was drawn for, to redraw when it changes
-function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) return; const wide=DESK(); CKW=wide; const now=new Date(Date.now()-DAY0*36e5);
+function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) return; const wide=DESK(); CKW=wide; const now=new Date(dayStart(0));
   if(!CKM) CKM=[now.getFullYear(),now.getMonth()+1]; const [Y,M]=CKM, isNow=Y===now.getFullYear()&&M===now.getMonth()+1;
   checkStamps(); const rd=reviewDays(), nst=Object.keys(S.stamps||{}).length, mdays=[...rd].filter(d=>d.startsWith(`${Y}-${String(M).padStart(2,'0')}-`)).length;
   lsSet('menyomi.stseen',String(Date.now())); lsSet('menyomi.tseen',String(tiersGot())); stampDot();
@@ -3466,7 +3566,7 @@ function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) ret
     return `<div class="kor${i===todayKo?' cur':''}" role="button" tabindex="0" aria-expanded="false" data-ko="${i}"><span class="sk2" lang="ja">${skn}</span><span class="kd">${st===nx?st:st+'–'+nx}</span><span class="kj" lang="ja">${k[2]}</span>${wide?`<span class="kn"><span class="kk" lang="ja">${k[3].replace(/\s+/g,'')}</span><span class="rr">${roma(k[3])}</span></span>`:''}<span class="fr">${esc(L?k[5]:k[4])}</span></div>`; };
   v.innerHTML=`<div class="ck">
    <div class="ck-h"><h1>${tr('Carnet de tampons','Stamp book')} <span class="jp">スタンプ帳</span></h1><p><b>${rd.size}</b> ${rd.size>1?tr('jours de révision','review days'):tr('jour de révision','review day')} · <b>${nst}</b> ${nst>1?tr('boutiques tamponnées','shops stamped'):tr('boutique tamponnée','shop stamped')}</p></div>
-   <div class="ck-cols"><div class="ck-l">
+   <nav class="ck-shortcuts" aria-label="${tr('Dans le carnet','In the stamp book')}"><button class="btn ghost" type="button" data-cjump="ck-shops">${tr('Boutiques','Shops')}</button><button class="btn ghost" type="button" data-cjump="ck-milestones">${tr('Étapes','Milestones')}</button></nav><div class="ck-cols"><div class="ck-l">
     <div><div class="ck-lab">${tr('Calendrier','Calendar')} <i>${mdays} ${mdays>1?tr('jours ce mois-ci','days this month'):tr('jour ce mois-ci','day this month')}</i></div>
      <div class="rcal" style="--washi:url(${surfaceURL('washi')});--tp:${TAPES[2]}">
       <div class="rc-nav"><button id="ckprev" aria-label="${tr('Mois précédent','Previous month')}">‹</button><button id="cknext" aria-label="${tr('Mois suivant','Next month')}"${isNow?' disabled':''}>›</button></div>
@@ -3477,9 +3577,10 @@ function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) ret
     <div><div class="ck-lab">旬 · ${tr('De saison','In season')} <i>${tr('sur les menus en ce moment','on the menus right now')}</i></div><div class="shun"></div></div>
     ${wide?`<div><div class="ck-lab">${tr('L’année','The year')} <i>${Y}</i></div><div class="year"></div></div>`:''}</div>
    <div class="ck-l">
-    <div><div class="ck-lab">${tr('Boutiques','Shops')} <i>${tr('tampon à 80 % des mots lus','stamp at 80 % of the words read')}</i></div><div class="book"><div class="pgs" style="--washi:url(${surfaceURL('washi')})"></div><div class="tabs2" role="group"><button aria-pressed="true" lang="ja">一</button><button aria-pressed="false" lang="ja">二</button></div></div></div>
-    <div><div class="ck-lab">${tr('Étapes','Milestones')} <i>${tr('5 paliers chacune','5 tiers each')}</i></div><div class="miles"></div></div>
+    <div><div class="ck-lab">${tr('Boutiques','Shops')} <i>${tr('tampon à 80 % des mots lus','stamp at 80 % of the words read')}</i></div><div class="book" id="ck-shops"><div class="pgs" style="--washi:url(${surfaceURL('washi')})"></div><div class="tabs2" role="group"><button aria-pressed="true" lang="ja">一</button><button aria-pressed="false" lang="ja">二</button></div></div></div>
+    <div><div class="ck-lab">${tr('Étapes','Milestones')} <i>${tr('5 paliers chacune','5 tiers each')}</i></div><div class="miles" id="ck-milestones"></div></div>
     ${wide?'':`<div><div class="ck-lab">${tr('L’année','The year')} <i>${Y}</i></div><div class="year"></div></div>`}</div></div></div>`;
+  v.querySelectorAll('[data-cjump]').forEach(b=>b.onclick=()=>v.querySelector('#'+b.dataset.cjump).scrollIntoView({block:'start',behavior:'auto'}));
   // calendar: old month name with the brush, days with review stamps, holidays and solar terms
   const oc=document.createElement('canvas'); v.querySelector('.rc-old').appendChild(oc); textCanvas(oc,OLDM[M-1],{seed:800+M,writer:makeWriter(rng(800+M),'kaisho','brush',{weight:1}),size:wide?40:34,vertical:true,surface:'washi',transparent:true,color:'#1b1712',pad:0.05}); oc.setAttribute('aria-label',OLDM[M-1]);
   const g=v.querySelector('.rc-g'), hol=jpHolidays(Y), off=new Date(Y,M-1,1).getDay(), cells=Math.ceil((off+nd)/7)*7, pd=new Date(Y,M-1,0).getDate(), skStart={};
@@ -3491,7 +3592,7 @@ function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) ret
       const go=()=>openSpecial(skStart[d],hn,Y,M,d); c.onclick=go; c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; }
     if(inm&&rd.has(key)){ c.appendChild(stampCanvas(' ',{size:wide?46:34,seed:d*17+M,single:1,lw:wide?.075:.065})); c.title=tr('Révision faite','Reviewed'); }
     g.appendChild(c); }
-  const cal=v.querySelector('.rcal'); CAL_DD(M).forEach(([id,col],i)=>{ if(!DCH[id]) return; const c=document.createElement('canvas'); c.className='rc-dd'; c.setAttribute('aria-hidden','true');
+  const cal=v.querySelector('.rcal'); CAL_DD(M).forEach(([id,col],i)=>{ if(!DCH[id]) return; const c=document.createElement('canvas'); c.className='rc-dd';c.dataset.doodle=i; c.setAttribute('aria-hidden','true');
     c.style.cssText=[wide?'left:36%;top:30px;transform:rotate(14deg)':'left:-16px;top:-22px;transform:rotate(-18deg)','right:22px;bottom:14px;transform:rotate(-12deg)','left:44%;top:-30px'][i]; cal.appendChild(c);
     textCanvas(c,DCH[id],{seed:31+i*26+M,writer:makeWriter(rng(31+i*26+M),'hurry','brush',{weight:.8}),size:[wide?64:46,wide?52:42,wide?62:48][i],surface:'washi',transparent:true,color:col,pad:0.05}); c.style.width=''; });
   v.querySelector('#ckprev').onclick=()=>{ CKM=M===1?[Y-1,12]:[Y,M-1]; renderCarnet(); };
@@ -3514,7 +3615,7 @@ function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) ret
   const pgs=v.querySelector('.book .pgs'), PGN=[['食事 · 酒場',0],['喫茶 · 甘味 · 軽食',8]];
   PGN.forEach(([hd,o],pi)=>{ const pg=document.createElement('div'); pg.className='pg'; pg.innerHTML=`<header><b lang="ja">${hd}</b><span>${pi+1} / 2</span></header><div class="bx"></div><footer lang="ja">${pi?'二':'一'}</footer>`; pgs.appendChild(pg);
     SHOPS.slice(o,o+8).forEach((s,i)=>{ if(!TYPES[s[0]]) return; const got=!!(S.stamps||{})[s[0]], pc=Math.round(100*shopPct(s[0])), c=document.createElement('button'); c.className='cell'+(got?' got':'');
-      c.innerHTML=`<div class="ring" lang="ja">${got?'':s[1]}</div><b>${esc(shopLabel(s))}</b><small lang="ja">${TYPES[s[0]].jp}</small><span class="pc">${pc} %</span>`; pg.querySelector('.bx').appendChild(c);
+      c.innerHTML=`<div class="ring" lang="ja">${got?'':s[1]}</div><b>${esc(shopLabel(s))}</b><small lang="ja">${TYPES[s[0]].jp}</small><span class="pc">${pc} %</span><span class="open-words">${tr('Voir les mots →','View words →')}</span>`; pg.querySelector('.bx').appendChild(c);
       if(got){ const r=rng(77+i+pi*9), st=shopStamp(s,wide?78:66); st.style.transform=`translate(calc(-50% + ${((r()-.5)*14).toFixed(1)}px),calc(-50% + ${((r()-.5)*12).toFixed(1)}px))`; c.appendChild(st); }
       c.onclick=()=>openShop(s[0]); }); });
   const bk=v.querySelector('.book'); bk.querySelectorAll('.tabs2 button').forEach((b,i)=>b.onclick=()=>{ bk.classList.toggle('p2',i===1); bk.querySelectorAll('.tabs2 button').forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j))); });
@@ -3575,18 +3676,20 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
   <div class="lab2">${tr('Réglages','Settings')}</div>
   <div class="card2">${sw('鈴',tr('Sons','Sounds'),'','sndcb',SOUND_ON())}
    <div class="vol"><span lang="ja" aria-hidden="true">音</span><input type="range" id="volr" min="0" max="1" step="0.05" value="${VOL()}" aria-label="${tr('Volume','Volume')}"><span id="volv">${Math.round(VOL()*100)}</span></div>
+   ${'<label class="row2"><span class="ico" lang="ja">休</span><span class="tx"><b>'+tr('Veille visuelle','Rest screen')+'</b><small>'+tr('après une période sans interaction','after inactivity')+'</small></span><select id="idledelay" aria-label="'+tr('Délai de veille','Rest timeout')+'">'+[[0,tr('Désactivée','Off')],[60000,tr('1 minute','1 minute')],[180000,tr('3 minutes','3 minutes')]].map(([v,t])=>'<option value="'+v+'"'+(Rest.delay(lsGet('menyomi.idle'))===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'}
    ${sw('絵',tr('Dessins à l’encre','Ink drawings'),tr('pendant la veille de l’écran','while the screen rests'),'drawcb',DRAW_ON())}
    ${'vibrate' in navigator?sw('振',tr('Vibrations','Vibrations'),tr('bonne et mauvaise réponse','right and wrong answers'),'vibcb',VIB_ON()):''}<div id="remhost"></div></div>
   <div class="foot"><div class="who"><b>MENYOMI</b><span class="jp" lang="ja">めん読み</span><span>${tr('Fait par','Made by')} <u>${tr('Charles « istallri »','Charles “istallri”')}</u></span></div>
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 8f2a449042</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · 15c0ffb5c4</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
   B.querySelector('#settings-favorites').onclick=()=>{dlg.close();vTab='favorites';location.hash='vocab';renderVocab();}; bindProgress(B); renderInstall(B.querySelector('#insthost')); renderReminder(B.querySelector('#remhost'));
   { const vr=B.querySelector('#volr'); vr.oninput=()=>{ lsSet('menyomi.vol',vr.value); B.querySelector('#volv').textContent=Math.round(vr.value*100); }; vr.onchange=()=>playFx(true); }
+  B.querySelector('#idledelay').onchange=e=>{lsSet('menyomi.idle',e.target.value);dispatchEvent(new Event('menyomi:restchange'));};
   B.querySelector('#drawcb').onchange=e=>lsSet('menyomi.dessins',e.target.checked?'1':'0');
   B.querySelector('#sndcb').onchange=e=>{ lsSet('menyomi.snd',e.target.checked?'1':'0'); if(e.target.checked) playFx(true); };
   { const vb=B.querySelector('#vibcb'); if(vb) vb.onchange=e=>{ lsSet('menyomi.vib',e.target.checked?'1':'0'); if(e.target.checked) try{ navigator.vibrate(18); }catch(err){} }; }
@@ -3668,7 +3771,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 8f2a449042';
+const BUILD='2 · 15c0ffb5c4';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
@@ -3700,21 +3803,60 @@ function renderInstall(host){ if(STANDALONE()){ host.innerHTML=''; return; } con
   else inner=`<div class="row2" style="cursor:auto">${I}<span class="tx"><b>${T}</b><small>${ios?tr('Safari : Partager ⎋ puis « Sur l’écran d’accueil »','Safari: Share ⎋ then “Add to Home Screen”'):tr('Menu ⋮ du navigateur puis « Installer l’application »','Browser menu ⋮ then “Install app”')}</small></span></div>`;
   host.innerHTML=inner;
   const b=host.querySelector('#instbtn'); if(b) b.onclick=async()=>{ const e=INSTALL; if(!e) return; INSTALL=null; try{ e.prompt(); await e.userChoice; }catch(err){} renderInstall(host); }; }
+// Rest-screen policy and asynchronous screen-lock ownership, independent of the UI.
+const Rest=(()=>{
+  const delay=value=>['0','60000','180000'].includes(String(value))?Number(value):60000;
+  function wakeLock({request,allowed,hidden,setTimer=setTimeout,clearTimer=clearTimeout}){
+    let lock=null,pending=null,generation=0,timer=0;
+    const release=()=>{generation++;clearTimer(timer);timer=0;pending=null;const old=lock;lock=null;if(old)old.release().catch(()=>{});};
+    const awake=()=>{
+      clearTimer(timer);timer=0;
+      if(!allowed()||hidden()){release();return;}
+      if(lock||pending||!request)return;
+      const gen=generation;
+      const work=Promise.resolve().then(request).then(result=>{
+        if(gen!==generation||!allowed()||hidden()){result.release().catch(()=>{});return;}
+        lock=result;result.addEventListener('release',()=>{if(lock===result)lock=null;});
+      }).catch(()=>{}).finally(()=>{if(pending===work)pending=null;});pending=work;
+      return work;
+    };
+    const rest=()=>{clearTimer(timer);timer=setTimer(release,30000);};
+    return {awake,rest,release};
+  }
+  function scaleDrawing(input,width,height,dpr=1){
+    const css=Math.min(Math.min(width*.9,820)/input.w,Math.min(height*.8,820)/input.h);
+    const scale=Math.min(1,css*Math.min(2,dpr));
+    if(scale>=1)return {...input,renderScale:1};
+    const point=p=>p.map(n=>n*scale);
+    return {...input,w:Math.round(input.w*scale),h:Math.round(input.h*scale),renderScale:scale,
+      strokes:input.strokes.map(s=>s.map(point)),
+      wash:(input.wash||[]).map(g=>({...g,R:g.R*scale,polys:g.polys.map(p=>p.map(point)),rows:g.rows.map(point)}))};
+  }
+  return {delay,wakeLock,scaleDrawing};
+})();
+if(typeof module!=='undefined')module.exports=Rest;
+
+
 // idle: after a minute with no input everything but the seal fades away, leaving the paper and the moving shadow; any input brings it back in 0.7 s.
 // The tap or key that wakes the page does nothing else, so a sleeping screen can't be answered by accident.
 (()=>{ const OUT=2600, IN=700; let last=Date.now(), idle=false, at=0, swallow=false;
   const els=()=>[...document.querySelectorAll('.wrap>*:not(.top),.top>*:not(#logo),#onb,#dlg,.toast')];
   const sleep=()=>{ idle=true; at=Date.now(); document.documentElement.classList.add('idle'); dispatchEvent(new Event('menyomi:idle'));
-    els().forEach(e=>{ e.getAnimations().forEach(a=>{ if(a.id==='idlein') a.cancel(); }); const from=getComputedStyle(e).opacity; e.animate([{opacity:from},{opacity:0}],{duration:OUT,easing:'ease-in-out',fill:'forwards',id:'idle'}); }); };
+    els().forEach(e=>{ e.getAnimations().forEach(a=>{ if(a.id==='idlein') a.cancel(); }); const from=getComputedStyle(e).opacity; e.animate([{opacity:from},{opacity:0}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:OUT,easing:'ease-in-out',fill:'forwards',id:'idle'}); }); };
   const wake=ms=>{ idle=false; document.documentElement.classList.remove('idle'); dispatchEvent(new Event('menyomi:wake'));
     els().forEach(e=>{ const a=e.getAnimations().find(a=>a.id==='idle'); if(!a) return; const from=getComputedStyle(e).opacity; a.cancel(); const to=getComputedStyle(e).opacity; if(ms) e.animate([{opacity:from},{opacity:to}],{duration:ms,easing:'ease-out',id:'idlein'}); }); };
-  const act=e=>{ last=Date.now(); if(!idle) return; const deep=Date.now()-at>800; wake(IN);
+  const act=e=>{ last=Date.now(); if(!idle) return; const deep=Date.now()-at>800; wake(matchMedia('(prefers-reduced-motion: reduce)').matches?0:IN);
     if(deep&&(e.type==='pointerdown'||e.type==='keydown')){ swallow=e.type==='pointerdown'; e.preventDefault(); e.stopPropagation(); } };
   ['pointermove','pointerdown','keydown','wheel','touchstart','input'].forEach(t=>addEventListener(t,act,{capture:true,passive:t!=='pointerdown'&&t!=='keydown'}));
   addEventListener('click',e=>{ if(swallow){ swallow=false; e.preventDefault(); e.stopPropagation(); } },true);
   addEventListener('pointerup',()=>setTimeout(()=>{ swallow=false; },350),true);
   document.addEventListener('visibilitychange',()=>{ last=Date.now(); if(!document.hidden&&idle) wake(0); });
-  setInterval(()=>{ if(!idle&&!document.hidden&&Date.now()-last>(window.IDLE_MS||60e3)) sleep(); },1000); })();
+  addEventListener('menyomi:restchange',()=>{last=Date.now();if(idle)wake(0);});
+  setInterval(()=>{const timeout=Rest.delay(lsGet('menyomi.idle')),active=document.activeElement;
+    const busy=document.getElementById('dlg').open||document.getElementById('onb').classList.contains('on')||active?.matches('input,textarea,[contenteditable="true"]');
+    if(busy){last=Date.now();return;}
+    if(timeout&&!idle&&!document.hidden&&Date.now()-last>timeout)sleep();
+  },1000); })();
 // Traced drawing -> pen samples for our brush (same sample format as simulate(): {x,y,p,v,t}).
 // strokes: [[x,y,halfWidth],...] in drawing pixels. Timing: lognormal pieces like the kanji writer,
 // a damped spring pen, real hand speeds (about 6 to 9 cm/s on an A4 sheet).
@@ -3773,20 +3915,20 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
     return a[d%N]; };
   const sheet=()=>{ if(box) return box; box=document.createElement('div'); box.id='idraw'; box.setAttribute('aria-hidden','true'); box.innerHTML='<canvas></canvas>'; document.body.appendChild(box); return box; };
   const fitBox=d=>{ const k=Math.min(Math.min(innerWidth*.9,820)/d.w,Math.min(innerHeight*.8,820)/d.h); box.style.width=Math.round(d.w*k)+'px'; box.style.height=Math.round(d.h*k)+'px'; };
-  async function load(id){ const [d,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
-    d.id=id; const W=d.w, H=d.h, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
+  async function load(id){ const [raw,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
+    const d=Rest.scaleDrawing(raw,innerWidth,innerHeight,devicePixelRatio||1);d.id=id; const W=d.w, H=d.h, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
     const T=mk(), tx=T.getContext('2d'); tx.drawImage(im,0,0,W,H); const D=tx.getImageData(0,0,W,H), q=D.data; for(let k=0;k<q.length;k+=4){ const a=q[k]; q[k]=27; q[k+1]=23; q[k+2]=20; q[k+3]=a; } tx.putImageData(D,0,0);
-    const R=9, r=rng(d.seed), sim=planDrawing(d.strokes,R,d.seed,{wk:d.wk});
+    const R=9*d.renderScale, r=rng(d.seed), sim=planDrawing(d.strokes,R,d.seed,{wk:d.wk,pxPerCm:66*d.renderScale});
     const M=mk(), mx=M.getContext('2d'); mx.lineCap=mx.lineJoin='round';
     const layer=mk(), prev=mk(), tool=new Tool(layer.getContext('2d'),'brush',R,r,{dry:0.2,smooth:0.5});
     const items=[]; let t=sim.dur+0.6;
     (d.wash||[]).forEach((g,gi)=>{ const path=new Path2D(); g.polys.forEach(pl=>{ pl.forEach((p,i)=>i?path.lineTo(p[0],p[1]):path.moveTo(p[0],p[1])); path.closePath(); }); if(gi) t+=0.5;
-      g.rows.forEach(w=>{ const len=Math.hypot(w[2]-w[0],w[3]-w[1]), dur=0.1+len/1500; items.push({g,path,w,len,t0:t,dur}); t+=dur+0.05; }); });
+      g.rows.forEach(w=>{ const len=Math.hypot(w[2]-w[0],w[3]-w[1]), dur=0.1+len/(1500*d.renderScale); items.push({g,path,w,len,t0:t,dur}); t+=dur+0.05; }); });
     return {d,T,M,mx,mid:mk(),layer,prev,tool,sim,items,end:Math.max(sim.dur,t),R,tt:0,i:0,wi:0,wets:[],spts:[],down:false,lastP:null,done:false}; }
   // the drawing's frame of reference: pen samples from the traced skeleton (planDrawing), mask grows along them, wash rows grow inside their outline
   function step(P,dt,now){ const {d,sim,mx,R}=P; P.tt+=dt; let j=P.i; while(j<sim.samples.length&&sim.samples[j].t<=P.tt) j++;
     for(let k=P.i;k<j;k++){ const q=sim.samples[k];
-      if(q.p>0.035){ const w=q.p*R/d.wk*1.25+7; mx.lineWidth=w; mx.beginPath(); if(P.lastP){ mx.moveTo(P.lastP.x,P.lastP.y); mx.lineTo(q.x,q.y); mx.stroke(); } else { mx.arc(q.x,q.y,w/2,0,7); mx.fill(); } P.lastP=q; P.spts.push([q.x,q.y,now-(P.tt-q.t)*1000]); } else P.lastP=null;
+      if(q.p>0.035){ const w=q.p*R/d.wk*1.25+7*d.renderScale; mx.lineWidth=w; mx.beginPath(); if(P.lastP){ mx.moveTo(P.lastP.x,P.lastP.y); mx.lineTo(q.x,q.y); mx.stroke(); } else { mx.arc(q.x,q.y,w/2,0,7); mx.fill(); } P.lastP=q; P.spts.push([q.x,q.y,now-(P.tt-q.t)*1000]); } else P.lastP=null;
       play(P.tool,sim.samples,k,k+1); if(P.down&&!P.tool.down) wet(P,now); P.down=P.tool.down; }
     P.i=j;
     for(let k=P.wi;k<P.items.length;k++){ const it=P.items[k]; if(P.tt<it.t0) break; const u=Math.min(1,(P.tt-it.t0)/it.dur), f=u>=1?1:lognCDF(u), w=it.w;
@@ -3803,17 +3945,20 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
     t.globalCompositeOperation='destination-out'; t.globalAlpha=0.1; t.fillStyle=t.createPattern(grain(),'repeat'); t.fillRect(0,0,d.w,d.h); t.globalAlpha=1;
     ctx.drawImage(P.mid,0,0); return live; }
   let run=0;
-  const go=()=>{ const me=++run; let last=null; const f=now=>{ if(me!==run||!P) return; const dt=last==null?0:Math.min(0.1,(now-last)/1000); last=now;
+  const go=()=>{ if(matchMedia('(prefers-reduced-motion: reduce)').matches){P.mx.fillRect(0,0,P.d.w,P.d.h);P.done=true;show(P,performance.now());rest();return;} const me=++run; let last=null; const f=now=>{ if(me!==run||!P) return; const dt=last==null?0:Math.min(0.1,(now-last)/1000); last=now;
       if(!P.done) step(P,dt,now); const live=show(P,now); if(!P.done||live) requestAnimationFrame(f); else rest(); }; requestAnimationFrame(f); };
   // the phone would lock its screen before the drawing gets a chance: keep it awake while the app is in use, and let it sleep
   // half a minute after today's drawing is finished on the resting screen (or right away when drawings are off)
-  let lock=null, restT=0; const awake=()=>{ clearTimeout(restT); if(lock||!DRAW_ON()||document.hidden||!navigator.wakeLock) return; lock={}; navigator.wakeLock.request('screen').then(l=>{ lock=l; l.addEventListener('release',()=>{ if(lock===l) lock=null; }); }).catch(()=>{ lock=null; }); };
-  const rest=()=>{ clearTimeout(restT); restT=setTimeout(()=>{ if(lock&&lock.release) lock.release().catch(()=>{}); lock=null; },30e3); };
-  ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,awake,{capture:true,passive:true})); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) awake(); }); awake();
-  addEventListener('change',e=>{ if(e.target&&e.target.id==='drawcb'){ if(e.target.checked) awake(); else if(lock&&lock.release){ lock.release().catch(()=>{}); lock=null; } } });
+  const screenLock=Rest.wakeLock({request:navigator.wakeLock?()=>navigator.wakeLock.request('screen'):null,
+    allowed:()=>DRAW_ON()&&Rest.delay(lsGet('menyomi.idle'))>0,hidden:()=>document.hidden});
+  const awake=()=>screenLock.awake(),rest=()=>screenLock.rest();
+  ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,awake,{capture:true,passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)screenLock.release();else awake();});awake();
+  addEventListener('change',e=>{if(e.target?.id==='drawcb'){if(e.target.checked)awake();else screenLock.release();}});
+  addEventListener('menyomi:restchange',awake);
   addEventListener('menyomi:idle',async()=>{ if(!DRAW_ON()||loading) return; const id=today();
     if(!P||P.d.id!==id){ loading=true; try{ P=await load(id); }catch(e){ P=null; } loading=false; if(!P){ rest(); return; } if(!document.documentElement.classList.contains('idle')) return; }
-    sheet(); fitBox(P.d); show(P,performance.now()); setTimeout(()=>{ if(!document.documentElement.classList.contains('idle')) return; box.classList.add('on'); go(); },1800); });
+    sheet(); fitBox(P.d); show(P,performance.now()); setTimeout(()=>{ if(!document.documentElement.classList.contains('idle')) return; box.classList.add('on'); go(); },matchMedia('(prefers-reduced-motion: reduce)').matches?0:1800); });
   addEventListener('menyomi:wake',()=>{ run++; awake(); if(box) box.classList.remove('on'); });
   addEventListener('resize',()=>{ if(box&&P) fitBox(P.d); }); })();
 // installed before the manifest asked for fullscreen: the system bars keep the install-time colour, so go fullscreen on the first tap
@@ -3828,5 +3973,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel=manifest]'))
 }
 Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2000))]).then(()=>{ route(); if(!onbSeen() && !Object.keys(S.cards).length) openTour(); });
 </script>
+
+<!-- drawings: 11ad50551fc5 -->
 
 </body></html>

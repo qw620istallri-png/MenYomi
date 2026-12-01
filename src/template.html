@@ -958,6 +958,35 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 @keyframes stland{0%{opacity:0;transform:scale(1.7) rotate(-6deg)}60%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:none}}
 .stland{animation:stland .42s cubic-bezier(.3,.7,.3,1) both}
 @media (prefers-reduced-motion:reduce){.stland{animation:none}}
+
+/* Review refinements: explicit categories, touch targets and narrow-screen calendar. */
+.feedback.near{color:var(--warn);margin:0 0 10px}
+.vcategory{display:none}
+.row2 select{max-width:45%;min-height:44px;background:var(--sheet);color:var(--ink);border:1px solid var(--rule);padding:6px;font:inherit}
+.hctl #stampbtn:hover{color:var(--ink)}
+.rc-nav button{min-width:44px;min-height:44px;padding:4px 10px}
+.rcal{padding-top:60px}
+.rc-dd[data-doodle="0"]{left:12px!important;top:4px!important;max-width:40px}
+.rc-dd[data-doodle="2"]{left:64px!important;top:8px!important;max-width:46px}
+.book .cell .open-words{font:600 13px var(--f-body);color:#4d4438;text-decoration:underline;text-underline-offset:3px}
+.ck-shortcuts{display:flex;gap:12px;margin:0 0 14px;font-size:15px}
+.dictionary-meanings{margin-top:12px;font-size:15px}.dictionary-meanings p{margin:6px 0}
+@media(max-width:700px){
+ .vcategory{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:0 0 12px;font-weight:700}
+ .vcategory select{width:100%;min-width:0;min-height:44px;background:var(--sheet);color:var(--ink);border:2px solid var(--rule);padding:8px;font:inherit}
+ .vtabs button:not([data-v="all"]):not([data-v="favorites"]):not([data-v="phrases"]){display:none}
+}
+@media(max-width:380px){
+ .rcal{padding-inline:14px}
+ .rc-top{grid-template-columns:auto minmax(0,1fr);gap:10px}
+ .rc-num{font-size:76px}.rc-old{justify-self:end}
+ .rc-meta{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;justify-items:start;text-align:left;gap:4px 8px}
+ .rc-meta .m{grid-row:1;grid-column:1;font-size:20px;overflow-wrap:anywhere}
+ .rc-meta .y{grid-row:1;grid-column:2;font-size:12px;letter-spacing:0}
+ .rc-meta .s{grid-row:2;grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){#idraw,#idraw.on,header.top,html.idle header.top{transition:none}}
+
 </style>
 
 <div id="ground" aria-hidden="true"></div>
@@ -1057,6 +1086,7 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 <section class="view" id="v-carnet"></section>
 <section class="view" id="v-vocab">
   <div class="vhead"><input class="field search" id="vsearch" type="search" placeholder="tori, 鶏, とり, poulet…" data-en-ph="tori, 鶏, とり, chicken…" aria-label="Chercher un mot" data-en-al="Search a word"><span class="mono" id="vcount" style="color:var(--mute)"></span><span id="vlf"></span></div>
+  <label class="vcategory"><span data-en="Category">Catégorie</span><select id="vcategory" aria-label="Catégorie" data-en-al="Category"></select></label>
   <div class="vtabs" id="vtabs" role="group" aria-label="Classement"></div>
   <div id="vbody"></div>
   <nav class="vidx" id="vidx" aria-label="あかさたな"></nav>
@@ -1128,14 +1158,15 @@ const isKanji = c => /[一-鿿〇]/.test(c);
 const isKana = c => /[぀-ヿ]/.test(c);
 const SMALLKANA = 'ゃゅょっぁぃぅぇぉャュョッァィゥェォ';
 const WORDS = DATA.words; const WMAP = Object.fromEntries(WORDS.map(w=>[w[0],w]));
+const MENU_MEANINGS={米:['riz','rice'],瓶:['bouteille','bottle'],生:['cru, frais ; pression (bière)','raw, fresh; draught (beer)'],並:['portion standard','regular portion'],盛:['portion, servir généreusement','portion, generous serving'],定:['fixé ; menu composé','fixed; set meal'],酒:['alcool, saké','alcohol, sake'],茶:['thé','tea'],牛:['bœuf','beef'],豚:['porc','pork'],鶏:['poulet','chicken'],魚:['poisson','fish'],貝:['coquillage','shellfish'],串:['brochette','skewer'],丼:['bol garni','rice bowl'],汁:['soupe, bouillon','soup, broth'],辛:['piquant','spicy'],焼:['griller, cuire','grill, roast'],揚:['frire','deep-fry'],煮:['mijoter','simmer']};
 function kInfo(c){
   const k=K[c], d=KD[c];
   const mean = k ? k[0] : d ? (kdMean(d,3) || FRO[c] || RADFR[c] || d[1].slice(0,3).join(', ')) : (FRO[c]||RADFR[c]||'');
   const on = k ? k[1] : d ? d[2].join('・') || '—' : '—';
   const kun = k ? k[2] : d ? d[3].map(x=>x.replace('.','(')+(x.includes('.')?')':'')).slice(0,4).join('・') || '—' : '—';
-  return {mean, on, kun, note: k?k[4]:'', comps:k?k[3]:null, jlpt:d?d[7]:null, grade:d?d[5]:null, strokes:KVG[c]?KVG[c].d.length:(d?d[4]:null)};
+  return {mean:MENU_MEANINGS[c]?MENU_MEANINGS[c][LANG==='en'?1:0]:mean, dictionaryMean:MENU_MEANINGS[c]?mean:'', on, kun, note: k?k[4]:'', comps:k?k[3]:null, jlpt:d?d[7]:null, grade:d?d[5]:null, strokes:KVG[c]?KVG[c].d.length:(d?d[4]:null)};
 }
-function compMean(e){ if(K[e]) return K[e][0]; if(RADFR[e]) return RADFR[e]; const d=KD[e]; if(d) return kdMean(d,2)||FRO[e]||d[1].slice(0,2).join(', '); return FRO[e]||''; }
+function compMean(e){ if(MENU_MEANINGS[e])return MENU_MEANINGS[e][LANG==='en'?1:0]; if(K[e]) return K[e][0]; if(RADFR[e]) return RADFR[e]; const d=KD[e]; if(d) return kdMean(d,2)||FRO[e]||d[1].slice(0,2).join(', '); return FRO[e]||''; }
 
 // ---------- utils
 function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1169,11 +1200,17 @@ function romaji1(s){ s=toHira(s); let out=''; const ch=[...s];
     if(c==='ん' && n && /^[aiueoy]/.test(KR[n]||'')) r="n'";
     out+=r; }
   return out; }
-function normRo(s){ s=s.toLowerCase().normalize('NFC').replace(/ā/g,'aa').replace(/ī/g,'ii').replace(/ū/g,'uu').replace(/ē/g,'ee').replace(/ō|ô/g,'ou').replace(/[^a-z]/g,'');
+function normRo(s,keepLength=false){ s=s.toLowerCase().normalize('NFC').replace(/ā/g,'aa').replace(/ī/g,'ii').replace(/ū/g,'uu').replace(/ē/g,'ee').replace(/ō|ô/g,'ou').replace(/[^a-z]/g,'');
   s=s.replace(/sy([aou])/g,'sh$1').replace(/ty([aou])/g,'ch$1').replace(/(zy|jy)([aou])/g,'j$2').replace(/si/g,'shi').replace(/ti/g,'chi').replace(/tu/g,'tsu').replace(/hu/g,'fu').replace(/zi/g,'ji').replace(/cch/g,'tch').replace(/wo/g,'o').replace(/m([bpm])/g,'n$1').replace(/nn/g,'n');
+  if(keepLength)return s.replace(/ou|oo/g,'ō').replace(/uu/g,'ū').replace(/aa/g,'ā').replace(/ii/g,'ī').replace(/ee|ei/g,'ē');
   s=s.replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/aa/g,'a').replace(/ii/g,'i').replace(/ee/g,'e').replace(/ei/g,'e'); return s; }
 function checkAnswer(input, word, reading){ const v=input.trim(); if(!v) return null; if(v===word) return true;
   const ro = normRo(/[぀-ヿ]/.test(v) ? romaji1(v) : v); return ro===normRo(romaji1(reading))||ro===normRo(toRomaji(reading)); }
+function readingNote(input,word,reading){
+  if(input.trim()===word||!checkAnswer(input,word,reading))return '';
+  const ro=/[぀-ヿ]/.test(input)?romaji1(input):input;
+  return normRo(ro,true)===normRo(romaji1(reading),true)||normRo(ro,true)===normRo(toRomaji(reading),true)?'':tr('Accepté : attention à la voyelle longue.','Accepted: watch the long vowel.');
+}
 const NUMK=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
 function numReading(n){ const parts=[]; const th=Math.floor(n/1000), h=Math.floor(n%1000/100), te=Math.floor(n%100/10), u=n%10;
   if(th) parts.push(th===1?'せん':th===3?'さんぜん':th===8?'はっせん':NUMK[th]+'せん');
@@ -1626,14 +1663,17 @@ function shortTicket(m,r,vw){ const its=shuffle(r,m.flat.filter(x=>!x.kind&&type
   const L=[...(ID.logo?[{logo:DCH[ID.logo]}]:[]),{t:m.shop.jp,c:1,big:[...m.shop.jp].length<=8?1:0,sign:1,band:ID.band},{gap:6},{t:nowStamp(r,ID.cols<28)},{gap:4},...its.map(x=>({t:x.w,p:yen(x.price),item:x})),{rule:ID.rule==='double'?'eq':'dots'},{t:'合計',p:yen(sum),big:1,word:'合計',price:sum},{gap:8}];
   return {lines:L,seed:m.seed+67,cols:ID.cols,width,style:{bold:ID.bold}}; }
 
+__SCHEDULER__
+
 // ---------- SRS (FSRS)
 const SKEY='kanjipinceau.v2'; let S=store.get(SKEY,Progress.fresh()); if(!S||typeof S!=='object') S=Progress.fresh();
 const MIN=60e3, DAY=864e5;
+// One component per live page prevents simultaneous tabs from overwriting each other's counts.
+const COUNTER_DEVICE=crypto.randomUUID();
 // days follow the local calendar and turn over at 4 AM (a late-night session still counts for the evening)
-const DAY0=4; const dayKey=t=>{ const d=new Date(t-DAY0*36e5); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const DAY0=4; const dayKey=Scheduler.dayKey;
 const today=()=>dayKey(Date.now());
-const dayStart=n=>{ const d=new Date(Date.now()-DAY0*36e5); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); d.setHours(DAY0); return d.getTime(); };
-const dueIn=ivl=>dayStart(Math.max(1,Math.round(ivl)));
+const dayStart=n=>Scheduler.dayStart(n),dueIn=ivl=>Scheduler.dueIn(ivl);
 function rollDay(){ if(S.day!==today()){ S.day=today(); S.newToday=0; S.newBase=0; S.extraNew=0; S.todayIds=[]; return true; } return false; } rollDay();
 S.todayIds=S.todayIds||[]; S.extraNew=S.extraNew||0; let SESSION=null, TESTRES=null; let SKON=false; try{ SKON=localStorage.getItem('menyomi.skills')==='1'; }catch(e){}
 const CORE_ORDER=['定食','焼鳥','唐揚げ','刺身','枝豆','冷奴','味噌汁','生ビール','日本酒','焼魚','親子丼','牛丼','天丼','ご飯','大盛','並','お品書き','本日のおすすめ','飲物','焼物','揚物','一品料理','麺類','醤油ラーメン','味噌ラーメン','塩ラーメン','餃子','炒飯','蕎麦','ざる蕎麦','うどん','天ぷら'];
@@ -1660,13 +1700,21 @@ const validateState=v=>Progress.validate(Progress.rename(v,RENAMED),CARDS,WORDS.
 { const valid=validateState(S); if(!valid){ store.set('menyomi.recovery',S,true); S=Progress.fresh(); setTimeout(()=>toast(tr('Une sauvegarde illisible a été conservée pour récupération.','An unreadable save was kept for recovery.')),0); } else S=valid; rollDay(); }
 let LAST_GRADE=null, reviewPad=null, REPLAY_ID=null;
 const copySession=x=>x?{...x,q:x.q.slice(),...(x.seen?{seen:new Set(x.seen)}:{})}:null;
-function rememberGrade(id){ LAST_GRADE={id,state:structuredClone(S),session:copySession(SESSION)}; }
+function rememberGrade(id){ LAST_GRADE={id,state:structuredClone(S),session:copySession(SESSION),counted:false}; }
 function undoGrade(){
   if(!LAST_GRADE) return; cancelAuto(); const u=LAST_GRADE; LAST_GRADE=null;
   const now=Math.max(Date.now(),(S.cards[u.id]?.at||0)+1);
   if(u.state.cards[u.id]) S.cards[u.id]={...u.state.cards[u.id],at:now};
   else { delete S.cards[u.id]; S.removed[u.id]=now; }
-  S.newToday=u.state.newToday; S.todayIds=u.state.todayIds.slice(); S.days=u.state.days; S.activity=u.state.activity; if(!u.state.activity[today()]?.[u.id]&&!u.state.todayIds.includes(u.id)){ (S.activityRemoved[today()]||={})[u.id]=now; }
+  const d=u.state.day||today();
+  if(S.day===d){S.newToday=(S.newBase||0)+Object.values(S.cards).filter(c=>c.introduced&&dayKey(c.introduced)===d).length;if(!u.state.todayIds.includes(u.id))S.todayIds=S.todayIds.filter(id=>id!==u.id);}
+  if(u.counted){
+    Progress.bump(S,COUNTER_DEVICE,'undone');
+    delete (S.activity[d]||{})[u.id];(S.activityRemoved[d]||={})[u.id]=now;
+    const es=Object.values(S.activity[d]||{}),base=S.legacyDays[d]||[0,0];
+    S.days[d]=[base[0]+es.filter(e=>e.ok).length,base[1]+es.length];
+    if(!S.days[d][1]){(S.rdaysRemoved||={})[d]=now;S.rdays=Progress.reviewDays(S);}
+  }
   REPLAY_ID=u.id; SESSION=copySession(u.session); if(!SESSION) S.queue=[u.id,...S.queue.filter(id=>id!==u.id)];
   store.set(SKEY,S); showCard(); toast(tr('Dernière évaluation annulée.','Last rating undone.'));
 }
@@ -1687,25 +1735,7 @@ function nextCard(){ if(REPLAY_ID) return REPLAY_ID; if(SESSION){ if(SESSION.q.l
   const lk=(RECENT[RECENT.length-1]||'')[0], pickFresh=l=>l.find(id=>fresh(id)&&id[0]!==lk)||l.find(fresh); const f=pickFresh(due)||(qd&&fresh(qd)?qd:null)||pickFresh(nw); if(f) return f;
   if(due.length) return due[0]; if(qd) return qd; if(nw.length) return nw[0];
   const soon=CARDS.filter(id=>S.cards[id]&&S.cards[id].due<=now+20*MIN).sort((a,b)=>S.cards[a].due-S.cards[b].due); return soon.find(fresh)||soon[0]||null; }
-// FSRS-4.5 (default weights): each card keeps a stability s (days until recall falls to 90 %) and a difficulty d.
-// Short learning steps stay for new and forgotten cards; cards from the old SM-2 start from their interval and ease.
-const FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
-const fR=(t,st)=>Math.pow(1+19/81*t/st,-0.5), fD0=G=>Math.min(10,Math.max(1,FW[4]-(G-3)*FW[5]));
-const fNextD=(d,G)=>Math.min(10,Math.max(1,FW[7]*fD0(3)+(1-FW[7])*(d-FW[6]*(G-3))));
-const fRecall=(d,st,r,G)=>st*(Math.exp(FW[8])*(11-d)*Math.pow(st,-FW[9])*(Math.exp(FW[10]*(1-r))-1)*(G===2?FW[15]:1)*(G===4?FW[16]:1)+1);
-const fForget=(d,st,r)=>Math.min(st,FW[11]*Math.pow(d,-FW[12])*(Math.pow(st+1,FW[13])-1)*Math.exp(FW[14]*(1-r)));
-const fState=c=>c.s>0&&c.d>0? {s:c.s,d:c.d} : {s:Math.max(.5,c.ivl||1),d:Math.min(10,Math.max(1,5-((c.ease||2.5)-2.5)*4))};
-function schedule(c,g){ c=c?{...c}:{ivl:0,ease:2.5,reps:0,lapses:0,due:0}; const now=Date.now(), G=g+1;
-  if(c.reps===0){ // learning (new, or just forgotten): minutes-long steps, then a first interval in days
-    if(!c.lapses){ c.s=FW[G-1]; c.d=fD0(G); } else if(!(c.s>0&&c.d>0)) Object.assign(c,fState(c));
-    if(g===0) c.due=now+(c.lapses?10:1)*MIN; else if(g===1) c.due=now+6*MIN;
-    else { c.reps=1; c.ivl=g===2? Math.max(1,c.lapses?Math.round(c.s):1) : Math.max(2,Math.round(c.s*(c.lapses?FW[16]:1))); c.due=dueIn(c.ivl); } }
-  else { const st=fState(c), t=Math.max(0,(now-(c.lr||c.due-(c.ivl||0)*DAY))/DAY), r=fR(t,st.s);
-    if(g===0){ c.s=Math.max(.1,fForget(st.d,st.s,r)); c.lapses++; c.reps=0; c.ivl=1; c.due=now+10*MIN; }
-    else { c.s=fRecall(st.d,st.s,r,G); c.ivl=Math.min(36500,Math.max(1,Math.round(c.s))); c.reps++; c.due=dueIn(c.ivl); }
-    c.d=fNextD(st.d,G); }
-  c.ease=Math.round(Math.min(3.5,Math.max(1.3,2.5+(5-c.d)/4))*100)/100; // kept for older app versions that sync the same save
-  c.lr=now; c.at=now; return c; }
+function schedule(c,g){return Scheduler.schedule(c,g);}
 const fmtDelay=ms=>{const m=ms/MIN; if(m<60) return Math.round(m)+' min'; const d=ms/DAY; if(d<1) return Math.round(m/60)+' h'; if(d<30) return Math.round(d)+tr(' j',' d'); return Math.round(d/30)+tr(' mois',' mo');};
 // next card: the old one fades up and out, the new one settles in (short, so the flow stays quick)
 let SWAP=false;
@@ -1719,9 +1749,9 @@ function swapCard(){ const el=document.getElementById('card'); const still=match
   out.onfinish=go; out.oncancel=()=>{ if(SWAP){ SWAP=false; showCard(); } }; }
 function grade(id,g){ if(SWAP) return; rememberGrade(id); if(!SESSION) seen(id); REPLAY_ID=null; cancelAuto(); if(SESSION){ if(SESSION.test&&!SESSION.seen.has(id)){ SESSION.seen.add(id); SESSION.n++; if(g===0){ S.cards[id]=schedule(S.cards[id],0); store.set(SKEY,S); } else SESSION.ok++; }
     SESSION.q.shift(); if(g===0) SESSION.q.push(id); swapCard(); return; }
-  const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); } store.set(SKEY,S); swapCard(); }
+  const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); LAST_GRADE.counted=true; } store.set(SKEY,S); swapCard(); }
 // one entry per day: [right at first try, cards seen]; rdays keeps every day with a review for good (no streaks: only the total counts)
-function logDay(ok,id){ if(id){ const entries=S.activity[today()]||(S.activity[today()]={}); entries[id]||={ok,at:Date.now()}; const dates=Object.keys(S.activity).sort(); while(dates.length>90) delete S.activity[dates.shift()]; } const d=S.days||(S.days={}); const k=today(); const e=d[k]||(d[k]=[0,0]); e[1]++; S.rdays=S.rdays||[]; if(!S.rdays.includes(k)){ S.rdays.push(k); S.rdays.sort(); } S.nrev=(S.nrev||0)+1; if(ok) e[0]++; const ks=Object.keys(d).sort(); while(ks.length>90) delete d[ks.shift()]; }
+function logDay(ok,id){ if(id){ const entries=S.activity[today()]||(S.activity[today()]={}); entries[id]||={ok,at:Date.now()}; const dates=Object.keys(S.activity).sort(); while(dates.length>90) delete S.activity[dates.shift()]; } const d=S.days||(S.days={}); const k=today(); const e=d[k]||(d[k]=[0,0]); e[1]++; S.rdays=S.rdays||[]; if(!S.rdays.includes(k)){ S.rdays.push(k); S.rdays.sort(); } (S.rdaysAt||={})[k]=Math.max(Date.now(),(S.rdaysRemoved?.[k]||0)+1); Progress.bump(S,COUNTER_DEVICE,'reviews'); if(ok) e[0]++; const ks=Object.keys(d).sort(); while(ks.length>90) delete d[ks.shift()]; }
 function redoToday(){ REPLAY_ID=null; LAST_GRADE=null; TESTRES=null; SESSION={q:shuffle(rng(newSeed()),S.todayIds.slice())}; showCard(); }
 function nextSet(){ TESTRES=null; S.extraNew+=S.newPer; store.set(SKEY,S); showCard(); }
 const PHONE=()=>matchMedia('(max-width:700px)').matches; const DESK=()=>matchMedia('(min-width:1000px)').matches;
@@ -1828,14 +1858,14 @@ function showCard(){
       <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(w[2])}</b></div>
       <form class="answerbar" id="pform" autocomplete="off"><input id="pin" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div class="stage" id="pst" hidden><canvas id="pc"></canvas></div><div id="pans"></div>`;
-    const reveal=res=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
-      a.innerHTML=`${res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
-        ${desk?'':'<div class="stage" style="min-height:0"><canvas id="pc"></canvas></div><div style="height:12px"></div>'}<div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?2:0)}`;
+    const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
+      a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
+        ${desk?'':'<div class="stage" style="min-height:0"><canvas id="pc"></canvas></div><div style="height:12px"></div>'}<div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       const ps=desk? el.querySelector('#pst') : a.querySelector('.stage'); if(desk) ps.hidden=false; const r=rng(newSeed()); const m=pick(r,MEDIA); const n=[...key].length; const box=ps.clientWidth-52; const pvh=desk? ps.clientHeight-64 : innerHeight*0.42;
       textCanvas(ps.querySelector('#pc'),key,{seed:newSeed(),writer:makeWriter(r,pick(r,['kaisho','hurry','gyosho']),m.tool),size:Math.floor(clamp(m.v?Math.min(desk?160:110,pvh/(n*0.95+0.6)):Math.min(desk?180:120,box/(n*0.95+0.6)),40,desk?180:120)),vertical:m.v,surface:m.surface,color:m.color,pad:0.32});
       a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
     el.querySelector('#pform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#pin').value; if(!v.trim()){ if(PHONE()) reveal(null); else el.querySelector('#pin').focus(); return; }
-      const alts=WORDS.filter(x=>x[2]===w[2]); reveal(alts.some(x=>checkAnswer(v,x[0],x[1])===true)); };
+      const alts=WORDS.filter(x=>x[2]===w[2]),matches=alts.filter(x=>checkAnswer(v,x[0],x[1])===true); reveal(!!matches.length,matches.length&&matches.every(x=>readingNote(v,x[0],x[1]))?readingNote(v,matches[0][0],matches[0][1]):''); };
     el.querySelector('#preveal').onclick=()=>reveal(null); return; }
   if(kind==='r'||first){
     const w=WMAP[key]; let seed=newSeed();
@@ -1856,11 +1886,11 @@ function showCard(){
     el.querySelector('#rwatch').onclick=()=>draw(true);
     el.querySelector('#rprint').onclick=e=>{ const w=el.querySelector('.stwrap'); const s=w.querySelector('.prtag'); if(s){ s.remove(); e.currentTarget.setAttribute('aria-pressed','false'); return; } w.insertAdjacentHTML('beforeend',`<span class="prtag" lang="ja">${esc(key)}</span>`); e.currentTarget.setAttribute('aria-pressed','true'); };
     if(first){ el.querySelector('#rgot').onclick=()=>{ if(SWAP) return; rememberGrade(id); seen(id); REPLAY_ID=null; cancelAuto(); S.newToday++; S.cards[id]={...schedule(null,0),introduced:Date.now()}; store.set(SKEY,S); swapCard(); }; return; }
-    const reveal=(res)=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('input,button').forEach(x=>x.disabled=true);
-      a.innerHTML=`${res===true?'<p class="feedback ok" style="margin:0 0 10px">'+tr('Juste !','Correct!')+'</p>':res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
-        <div class="answer"><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?2:0)}`;
+    const reveal=(res,note='')=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('input,button').forEach(x=>x.disabled=true);
+      a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?'<p class="feedback ok" style="margin:0 0 10px">'+tr('Juste !','Correct!')+'</p>':res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
+        <div class="answer"><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
-    el.querySelector('#rform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#rin').value; if(!v.trim()&&PHONE()){ reveal(null); return; } const r=checkAnswer(v,key,w[1]); if(r==null){el.querySelector('#rin').focus(); return;} reveal(r); };
+    el.querySelector('#rform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#rin').value; if(!v.trim()&&PHONE()){ reveal(null); return; } const r=checkAnswer(v,key,w[1]); if(r==null){el.querySelector('#rin').focus(); return;} reveal(r,readingNote(v,key,w[1])); };
     el.querySelector('#reveal').onclick=()=>reveal(null);
   } else {
     const k=kInfo(key); const ex=WORDS.find(w=>w[0].includes(key)&&w[0].length>1);
@@ -2128,7 +2158,7 @@ function openKanji(ch){ const body=document.getElementById('dlgbody'); const k=k
   const auto = comps.length>1 ? tr('Composé de ','Made of ')+comps.map(c=>`${c.e} (${compMean(c.e)||'?'})${c.pos&&POSFR[c.pos]?' '+POSFR[c.pos]:''}`).join(tr(' et ',' and '))+'.' : '';
   body.innerHTML=`<div class="dlg-top"><canvas id="dk"></canvas><div class="dlg-meta"><div class="mn">${esc(k.mean)}</div>
     <dl class="rdg"><dt>On</dt><dd>${esc(k.on)}<small>${esc(toRomaji(k.on.replace(/[—]/g,'')))}</small>${rdSay(k.on)}</dd><dt>Kun</dt><dd>${esc(k.kun)}<small>${esc(toRomaji(k.kun.replace(/[()—.\-]/g,'')))}</small>${rdSay(k.kun)}</dd><dt>${tr('Traits','Strokes')}</dt><dd>${k.strokes??'—'}</dd>${k.jlpt?`<dt>JLPT</dt><dd>N${k.jlpt}</dd>`:''}${k.grade?`<dt>${tr('École','School')}</dt><dd>${+k.grade<=6?tr('primaire, année ','primary, year ')+k.grade:tr('collège et après','secondary')}</dd>`:''}</dl>
-    <p style="margin:6px 0 0;font-size:17px">${esc(k.note||auto)}</p></div></div>
+    <p style="margin:6px 0 0;font-size:17px">${esc(k.note||auto)}</p>${k.dictionaryMean?`<details class="dictionary-meanings"><summary>${tr('Autres sens du dictionnaire','Dictionary meanings')}</summary><p>${esc(k.dictionaryMean)}</p></details>`:''}</div></div>
     ${comps.length?`<div><h3>${tr('Composants','Components')}</h3><div class="comps">${comps.map((c,i)=>`<div class="comp"><span class="k" style="background:${COLS[i%5]}">${esc(c.e)}</span><span><b>${esc(compMean(c.e)||tr('élément graphique','graphic element'))}</b>${c.pos&&POSFR[c.pos]?' · '+POSFR[c.pos]:''}${KD[c.e]&&c.e!==ch?` · <button class="btn" style="padding:2px 10px;font-size:14px" data-k="${esc(c.e)}">${tr('voir','see')}</button>`:''}</span></div>`).join('')}</div></div>`:''}
     <div><h3>${tr('Imprimé ou écrit à la main','Printed or handwritten')}</h3><div class="variants" id="dvar"></div><div class="row" style="margin-top:12px"><button class="btn" id="dregen">${tr('Autres mains ↻','Other hands ↻')}</button><a class="btn r" href="#atelier" id="dwrite">${tr('L’écrire','Write it')}</a>${knownKanji(ch)?'':reviewBtn('w:'+ch)}</div></div>
     ${words.length?`<div><h3>${tr('Sur les menus','On menus')}</h3><div class="vtable">${words.map(vRow).join('')}</div></div>`:''}`;
@@ -2161,295 +2191,7 @@ const dlg=document.getElementById('dlg'); document.getElementById('dlgclose').on
 new MutationObserver(()=>{ const b=document.getElementById('dlgbody'); if(b&&!b.querySelector('.dlgend')){ const x=document.createElement('button'); x.className='btn dlgend'; x.type='button'; x.textContent=tr('Fermer','Close'); b.appendChild(x); } }).observe(document.getElementById('dlgbody'),{childList:true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]'); if(b){ openKanji(b.dataset.k); dlg.scrollTop=0; } }); // an open sheet just changes its content: closing it would also step history back and shut the new one
 
-// ---------- menu generator
-const TYPES=DATA.types, REGIONS=DATA.regions;
-const NUM='〇一二三四五六七八九';
-function priceText(p, style){ if(p==='時価') return '時価';
-  if(style==='digits') return [...String(p)].map(d=>NUM[d]).join('')+'円';
-  if(style==='trad'){ const th=Math.floor(p/1000), h=Math.floor(p%1000/100), t=Math.floor(p%100/10); let s=''; if(th) s+=(th>1?NUM[th]:'')+'千'; if(h) s+=(h>1?NUM[h]:'')+'百'; if(t) s+=(t>1?NUM[t]:'')+'十'; return s+'円'; }
-  return p+'円'; }
-// one price range per dish (menudata PRICES, 'type:dish' first), the section's range only as a fallback
-const PRICES=DATA.prices||{}; const priceOf=(r,tk,w,ab)=>{ const [a,b]=PRICES[tk+':'+w]||PRICES[w]||ab; return roundPrice(r,a,b); };
-function roundPrice(r,a,b){ const v=a+(b-a)*Math.pow(r(),1.3); const st=v<400?10:50; const cut=r()<0.3; return Math.max(st,Math.round(v/st)*st - (cut&&v>=300?20:0)); }
-function shopName(r,t){ const pat=pick(r,t.names), n=pick(r,t.names_n||DATA.names); const jp=pat.replace('{n}',n[0]).replace(' ','　');
-  const rd=pat.split(/(\{n\})/).map(x=>x==='{n}'?n[1]:x.trim()?(DATA.namepat[x.trim()]||x.trim()):'').join('');
-  const parts=pat.split(/(\{n\})/).map(x=>x==='{n}'?[n[0],n[1]]:x.trim()?[x.trim(),DATA.namepat[x.trim()]||'']:null).filter(Boolean);
-  return {jp:pat.replace('{n}',n[0]).replace(' ',''), rd, parts}; }
-const LAYOUTS={
-  tanzaku:{wall:'wall',label:'bandes de papier',en:'paper strips'}, wood:{wall:'darkwood',label:'plaques de bois',en:'wooden plaques'}, sheet:{wall:'wall',label:'grande feuille',en:'large sheet'},
-  poster:{wall:'wall',label:'affiches',en:'posters'}, slate:{wall:'board',label:'ardoise',en:'slate'}, card:{wall:'wood',label:'carte',en:'menu card'}, receipt:{wall:'wood',label:'ticket de caisse',en:'till receipt'} };
-let MENU=null, mmode='meaning', lastQ='meaning', QCLUE=(()=>{ try{ return localStorage.getItem('menyomi.qclue')||'auto'; }catch(e){ return 'auto'; } })(), lastTarget=-1, streak=0, target=null, score={ok:0,n:0}, menuGen=0, qmiss=false;
-let qpool='known'; try{ const v=localStorage.getItem('menyomi.qpool'); if(v==='all'||v==='known') qpool=v; }catch(e){}
-const knownWord=w=>['r:','m:','k:','p:'].some(p=>S.cards[p+w]&&S.cards[p+w].reps>0);
-const knownKanji=c=>(S.cards['w:'+c]&&S.cards['w:'+c].reps>0)||WORDS.some(w=>w[0].includes(c)&&knownWord(w[0]));
-const queued=id=>(S.queue||[]).includes(id)||!!S.cards[id];
-// "+ réviser": put a word or kanji at the front of the next session, outside the daily quota
-function addReview(id,btn){ S.queue=[...(S.queue||[]).filter(x=>!S.cards[x]&&x!==id),id]; store.set(SKEY,S); if(btn){ btn.disabled=true; btn.textContent=tr('Ajouté ✓','Added ✓'); } }
-const reviewBtn=id=>queued(id)||!CARDS.includes(id)?'':`<button class="btn" type="button" data-addrev="${esc(id)}">+ ${tr('réviser','review')}</button>`;
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-addrev]'); if(!b) return; e.stopPropagation(); addReview(b.dataset.addrev,b); },true);
-let LF='all'; const lfBar=()=>`<div class="qmode lf" role="group" aria-label="${tr('Filtre','Filter')}">${[['all',tr('Tous','All')],['kn',tr('Appris','Learned')],['new',tr('À apprendre','To learn')]].map(([k,l])=>`<button data-lf="${k}" aria-pressed="${LF===k}">${l}</button>`).join('')}</div>`;
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-lf]'); if(!b) return; LF=b.dataset.lf; renderKList(); renderVocab(); });
-// a challenge answer counts for the matching card: clue in meaning → m:, clue in reading → r:
-function menuReview(w,ok){ const pref=mmode==='reading'?'r:':'m:'; let id=pref+w; if(!(S.cards[id]&&S.cards[id].reps>0)) id=firstId(w); const c=S.cards[id]; if(!c||!(c.reps>0)) return '';
-  if(!ok){ S.cards[id]=schedule(c,0); store.set(SKEY,S); return tr(`${w} revient dans tes révisions`,`${w} goes back to your reviews`); }
-  if(c.due<=Date.now()){ S.cards[id]=schedule(c,2); if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(true,id); } store.set(SKEY,S); return tr(`${w} : révision comptée`,`${w}: counted as a review`); }
-  return ''; }
-function fillSelects(){
-  const mt=document.getElementById('mtype'); mt.innerHTML=`<option value="">${tr('Au hasard','Random')}</option>`+Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.jp} · ${esc(t.fr)}</option>`).join('');
-  const mr=document.getElementById('mreg'); mr.innerHTML=`<option value="">${tr('Tout le Japon','All Japan')}</option>`+Object.entries(REGIONS).map(([k,t])=>`<option value="${k}">${t.jp} · ${esc(t.fr)}</option>`).join('');
-}
-// a dish is sometimes written another way on the wall (old kanji, other okurigana), as on real menus
-const VARIANTS=DATA.variants||{};
-function spelling(r,w){ for(const [v,p] of VARIANTS[w]||[]){ if(WMAP[v]&&r()<p) return v; } return w; }
-function genMenu(){
-  const r=rng(newSeed()); const want=mmode!=='explore'&&qpool==='known';
-  const F=new Set(window.MENU_FOCUS||[]); window.MENU_FOCUS=null; // words of the day, from the done screen
-  const kc=k=>TYPES[k].sections.reduce((a,s)=>a+s[1].filter(knownWord).length+s[1].filter(w=>F.has(w)).length*4,0);
-  let tk=document.getElementById('mtype').value; if(!tk){ const ks=Object.keys(TYPES); if(want&&ks.some(k=>kc(k))){ const ws=ks.map(k=>1+kc(k)*3); let x=r()*ws.reduce((a,b)=>a+b,0); tk=ks.find((k,i)=>(x-=ws[i])<0)||ks[0]; } else tk=pick(r,ks); } const t=TYPES[tk];
-  const pref=list=>{ if(!want) return shuffle(r,list); const sh=shuffle(r,list); const f=sh.filter(w=>F.has(w)), a=sh.filter(w=>knownWord(w)&&!F.has(w)), b=sh.filter(w=>!knownWord(w)&&!F.has(w)); return [...f,...a,...b]; };
-  const rk0=document.getElementById('mreg').value||(r()<0.55?pick(r,Object.keys(REGIONS)):''), rk=['cafe','patisserie','bakery'].includes(tk)?'':rk0; const reg=rk?REGIONS[rk]:null;
-  if(t.layouts[0]==='receipt'){ const items=genKonbini(r,tk,t,want,F), shop=shopName(r,t);
-    MENU={tk,t,rk:'',reg:null,layout:'receipt',vertical:false,tool:'print',writer:makeWriter(r,'hurry','marker'),pstyle:'arabic',sections:[{h:'',items}],items,shop,branch:pick(r,t.branches),seed:r()*1e9|0,tax:false}; MENU.focus=F; MENU.id=shopIdentity(MENU);
-    renderMenu(); newQuest(); return; }
-  const layout=pick(r,t.layouts); const vertical=['tanzaku','wood','sheet'].includes(layout);
-  const tool = layout==='slate'?'chalk' : layout==='poster'?pick(r,['chisel','chisel','marker']) : layout==='card'?'pen' : pick(r,['brush','brush','brush','chisel']);
-  const writer=makeWriter(r,pick(r,['kaisho','hurry','hurry','gyosho','gyosho']),tool);
-  const pstyle = vertical? pick(r,['digits','digits','trad']) : 'arabic';
-  const sections=[]; const maxItems = layout==='card'||layout==='slate'? 9 : vertical? 14 : 12; let count=0;
-  if(reg){ const its=pref(reg.items).slice(0,vertical?4:3); sections.push({h:pick(r,['名物',reg.jp+'名物','当店自慢']),items:its.map(w=>({w:spelling(r,w),price:w==='蟹'&&r()<0.5?'時価':priceOf(r,tk,w,[480,1680])})),accent:true}); count+=its.length; }
-  for(const [h,list,[a,b]] of t.sections){ if(count>=maxItems) break; const n=Math.min(list.length, Math.max(2,Math.round((maxItems-count)/ (t.sections.length>2?2.2:1.4))));
-    const its=pref(list).slice(0,n).filter(w=>WMAP[w]); sections.push({h, items:its.map(w=>({w:spelling(r,w), price: (tk==='sushi'&&['中とろ','大とろ','雲丹','鮑'].includes(w)&&r()<0.35)?'時価':priceOf(r,tk,w,[a,b])}))}); count+=its.length; }
-  MENU={tk,t,rk,reg,layout,vertical,tool,writer,pstyle,sections,shop:shopName(r,t),seed:r()*1e9|0, tax:r()<0.6}; MENU.focus=F; MENU.id=shopIdentity(MENU); MENU.ticket=!TICKET_SKIP.includes(tk)&&r()<.14;
-  renderMenu(); newQuest();
-}
-async function renderMenu(){
-  const gen=++menuGen; const m=MENU, b=document.getElementById('board'); const L=LAYOUTS[m.layout];
-  b.className='board'+(m.vertical?'':' h')+(m.layout==='slate'?' slate':'')+(m.layout==='card'?' card':'')+(m.layout==='receipt'?' rc':''); const ID=m.id; b.style.setProperty('--tape',ID.tape);
-  b.style.backgroundImage=`url(${surfaceURL(L.wall)})`; b.style.backgroundSize='256px 256px';
-  b.innerHTML=`<div class="sign"><button id="signbtn" aria-label="${tr('Enseigne','Shop sign')}"><canvas id="signc"></canvas></button></div><div class="items" id="mitems"></div><div class="scene" id="mscene"><div class="notes"></div><div class="talk"></div></div><button class="mtext" id="mtextbtn" type="button" aria-haspopup="dialog" title="${tr('Version texte du menu','Text version of the menu')}"><span class="j" lang="ja" aria-hidden="true">文</span>${tr('Texte','Text')}</button><p class="caption"><span>${esc(m.t.jp)} ${esc(m.t.fr)}${m.reg?' · '+esc(m.reg.jp)+' '+esc(m.reg.fr):''} · ${esc(tr(L.label,L.en))}</span></p><div class="pop" id="minfo" hidden></div>`;
-  const vw=b.clientWidth-40; const r=rng(m.seed);
-  // sign: noren for brush shops, painted board for the others
-  const signW=makeWriter(r,'kaisho', m.layout==='slate'?'chalk':'brush',{weight:1.25});
-  textCanvas(b.querySelector('#signc'), m.shop.jp, {seed:m.seed+1, writer:signW, size:clamp(vw/ ([...m.shop.jp].length+1.5),34,64), surface: m.layout==='slate'?'board':ID.noren, color: m.layout==='slate'?'#ffe27a':'#f5f1e8', pad:0.4});
-  b.querySelector('#signbtn').onclick=e=>showSign(e.currentTarget); b.querySelector('#mtextbtn').onclick=openMenuText;
-  if(ID.logo&&m.layout!=='receipt'){ const lc=document.createElement('canvas'); lc.className='logo'; lc.setAttribute('aria-hidden','true'); b.querySelector('.sign').prepend(lc); const dark=['darkwood','board'].includes(L.wall);
-    const lw=makeWriter(rng(m.seed+93),'kaisho',m.tool==='chalk'||dark?'chalk':'marker',{weight:.8}), ls=clamp(vw/9,46,72);
-    textCanvas(lc,DCH[ID.logo],{seed:m.seed+94,writer:lw,size:ls,surface:'washi',transparent:true,color:dark?pick(r,ACC_CHALK):ID.acc,pad:0.3,after:(x,W,H)=>{ x.save(); x.lineWidth=ls*DPR*.07; x.beginPath(); x.arc(W/2,H/2,Math.min(W,H)/2-ls*DPR*.06,0,7); x.stroke(); x.restore(); }}); }
-  const box=b.querySelector('#mitems'); const items=[]; MENU.flat=[]; const DD=menuDoodles(m);
-  const ink = m.tool==='chalk'?null: m.tool==='pen'?'#1d2a6b':null;
-  const tasks=[];
-  let vsize=clamp(vw/18,34,62);
-  if(m.vertical){ const inner=vw-(m.layout==='sheet'?36:0); const ns=m.sections.length, ni=m.sections.reduce((a,q)=>a+q.items.length,0), n=ns+ni;
-    const total=q=>q*(1.8*ns+1.56*ni)+12*(n-1);
-    if(total(vsize)>inner){ const fitS=(inner-12*(n-1))/(1.8*ns+1.56*ni);
-      if(fitS>=vsize*0.72 && fitS>=30) vsize=fitS;
-      else { const avg=(1.8*ns+1.56*ni)/n, per=q=>Math.floor((inner+12)/(avg*q*1.03+12));
-        // narrow screens: go down to five strips per row when the text stays big enough for the strokes to read
-        if(inner<640 && per(vsize)<5){ const q5=(inner-12*4)/(5*avg*1.03); if(q5>=Math.max(27,vsize*0.8)) vsize=Math.min(vsize,q5); }
-        const k=per(vsize), rows=Math.ceil(n/k), cols=Math.ceil(n/rows); box.style.maxWidth=Math.ceil(cols*(avg*vsize*1.03+12)+(m.layout==='sheet'?36:0))+'px'; box.style.marginInline='auto'; } } }
-  const VL=[]; // vertical strips in page order, so the prices can be lined up row by row once the wrapping is known
-  if(m.layout==='receipt') receiptMenu(b,box,m,vw,tasks);
-  (m.layout==='receipt'?[]:m.sections).forEach((sec,si)=>{
-    let host=box;
-    if(!m.vertical && (m.layout==='poster'||(m.layout==='card'&&si===0))){ const pc=m.layout==='card'?'cream':pick(r,['yellow','white','pink','white']); const pdiv=document.createElement('div'); pdiv.className='poster'; pdiv.style.backgroundImage=`url(${surfaceURL(pc)})`; pdiv.style.transform=`rotate(${(r()-.5)*2}deg)`; pdiv.innerHTML='<div class="rows"></div>'; box.appendChild(pdiv); host=pdiv.querySelector('.rows'); }
-    else if(!m.vertical && m.layout==='card'){ host=box.querySelector('.rows'); }
-    if(m.vertical && m.layout==='sheet' && si===0){ b.querySelector('#mitems').style.backgroundImage=`url(${surfaceURL('washi')})`; b.querySelector('#mitems').style.padding='16px'; b.querySelector('#mitems').style.boxShadow='3px 4px 12px rgba(0,0,0,.35)'; b.querySelector('#mitems').style.gap='0'; }
-    // header
-    const hb=document.createElement('button'); hb.className='itm'; hb.setAttribute('aria-label',tr('Rubrique','Section')); const hc=document.createElement('canvas'); hb.appendChild(hc); host.appendChild(hb);
-    const hcolor = m.tool==='chalk'? (si%2&&ID.dcol?ID.dcol:ID.acc) : ID.acc;
-    const size = m.vertical? vsize : clamp(vw/20,30,50);
-    const hw=Object.assign({},m.writer,{weight:m.writer.weight*1.1});
-    if(m.vertical){ const surf = m.layout==='wood'?'wood':m.layout==='sheet'?null: pick(r,['red','yellow']); const hcol = surf==='red'?'#f6f1e6':hcolor; if(surf==='wood') Ambience.wood(hb,m.seed+si*101);
-      VL.push({w:layoutText(sec.h+(DD.head[si]||''),{size:size*1.1,vertical:true,pad:0.32,writer:hw,r:rng(1)}).W/DPR});
-      tasks.push(()=>textCanvas(hc,sec.h+(DD.head[si]||''),{seed:m.seed+si*101,writer:hw,size:size*1.1,vertical:true,dcolor:ID.dcol,surface:surf||'washi',transparent:!surf||surf==='wood',color:hcol,pad:0.32,minH:size*3.2})); }
-    else tasks.push(()=>textCanvas(hc,sec.h+(DD.head[si]||''),{seed:m.seed+si*101,writer:hw,size:size*1.15,surface:'washi',transparent:true,color:hcolor,pad:0.22,align:'start',minW:Math.min(560,vw-60),dcolor:ID.dcol,after:(lx,W,H)=>{ if(ID.rule==='none') return; lx.save(); lx.lineWidth=3*DPR; lx.lineCap='round'; const y=H-size*DPR*0.15, x0=size*DPR*0.3;
-      if(ID.rule==='double'){ lx.lineWidth=2*DPR; [0,5].forEach(dy=>{ lx.beginPath(); lx.moveTo(x0,y-dy*DPR); lx.lineTo(W*0.6,y-dy*DPR-1); lx.stroke(); }); }
-      else if(ID.rule==='dots'){ for(let x=x0;x<W*0.6;x+=size*DPR*0.22){ lx.beginPath(); lx.arc(x,y,2*DPR,0,7); lx.fill(); } }
-      else { lx.beginPath(); lx.moveTo(x0,y); lx.quadraticCurveTo(W*0.3,H-size*DPR*0.05,W*0.55,H-size*DPR*0.18); lx.stroke(); } lx.restore();}}));
-    hb.onclick=()=>clickItem({w:sec.h,isHeader:true},hb);
-    sec.items.forEach((it,ii)=>{ const btn=document.createElement('button'); btn.className='itm'; btn.setAttribute('aria-label',tr('Plat','Dish')); const cv=document.createElement('canvas'); btn.appendChild(cv); host.appendChild(btn);
-      const idx=MENU.flat.length; MENU.flat.push({...it, sec:sec.h, btn}); btn.onclick=()=>clickItem(MENU.flat[idx],btn);
-      const pt=priceText(it.price, m.pstyle); const seed=m.seed+si*101+ii*7+3; const dk=si+':'+ii, txt=(DD.pre[dk]||'')+it.w+(DD.suf[dk]||'');
-      if(m.vertical){
-        const surf = m.layout==='wood'?'wood': m.layout==='sheet'? null : pick(r,['washi','kinari','white','washi']);
-        if(surf==='wood') Ambience.wood(btn,seed); const ptxt = pt;
-        const lay=layoutText(txt,{size,vertical:true,pad:0.28,writer:m.writer,r:rng(1)}), vl={w:lay.W/DPR,nat:lay.H/DPR+size*([...ptxt].length*0.612+0.24),h:0}; VL.push(vl);
-        tasks.push(()=>{ const pn=[...ptxt].length; textCanvas(cv,txt,{seed,writer:m.writer,size,vertical:true,dcolor:ID.dcol,surface:surf||'washi',transparent:!surf||surf==='wood',pad:0.28,valign:'start',color:ink,minH:vl.h||vl.nat,
-          after:(lx,W,H,Lay,rr)=>{ const ps=size*0.6*DPR; const its=[]; let y=H - pn*ps*1.02 - size*0.3*DPR; [...ptxt].forEach(c=>{ its.push({ch:c,cx:W/2,cy:y+ps/2,size:ps*0.95}); y+=ps*1.02; });
-            const sim=simulate(its,m.writer,rng(seed+5)); const tl=new Tool(lx,m.writer.tool,ps*0.09*m.writer.weight,rng(seed+6)); play(tl,sim.samples,0,sim.samples.length); }}); }); }
-      else { const W0=Math.min(560,vw-60); const u=c=>/[0-9]/.test(c)?.6:SMALLKANA.includes(c)?.62:isKana(c)?.86:1, isz=Math.min(size,W0/(1.7+[...txt].reduce((a,c)=>a+u(c),0)+0.8*[...String(pt)].reduce((a,c)=>a+(/[0-9]/.test(c)?.6:1),0)));
-        tasks.push(()=>textCanvas(cv,txt,{seed,writer:m.writer,size:isz,surface:m.layout==='slate'?'board':'washi',transparent:true,pad:0.18,dcolor:ID.dcol,align:'start',minW:W0,color:ink,
-          after:(lx,W,H,Lay)=>{ const ps=isz*0.8*DPR; const s2=String(pt); const chs=[...s2]; const its=[]; let x=W-isz*0.25*DPR; const adv=c=>/[0-9]/.test(c)?0.6:1;
-            for(let i=chs.length-1;i>=0;i--){ const a=adv(chs[i])*ps; x-=a; its.unshift({ch:chs[i],cx:x+a/2,cy:H/2,size:ps*(/[0-9]/.test(chs[i])?0.8:0.9)}); }
-            const sim=simulate(its,m.writer,rng(seed+5)); const tl=new Tool(lx,m.writer.tool,ps*0.09*m.writer.weight,rng(seed+6)); play(tl,sim.samples,0,sim.samples.length);
-            const endText=Lay.items.length? Lay.items[Lay.items.length-1].cx+isz*DPR*0.6 : isz*DPR; lx.save(); lx.setLineDash([2*DPR,7*DPR]); lx.lineWidth=2*DPR; lx.lineCap='round'; lx.beginPath(); lx.moveTo(endText,H*0.62); lx.lineTo(x-isz*DPR*0.3,H*0.62); lx.stroke(); lx.restore(); }})); }
-    });
-  });
-  if(m.vertical && VL.length){ // group the strips the way the row wraps, then every dish of a row ends at the same height with its price;
-    // one much longer dish keeps its own length instead of pushing every price of the row down
-    const cs=getComputedStyle(box), cw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight), rows=[[]]; let used=0;
-    VL.forEach(v=>{ const add=(rows[rows.length-1].length?12:0)+v.w; if(used+add>cw+0.5 && rows[rows.length-1].length){ rows.push([v]); used=v.w; } else { rows[rows.length-1].push(v); used+=add; } });
-    rows.forEach(row=>{ const it=row.filter(v=>v.nat).sort((a,c)=>a.nat-c.nat); if(!it.length) return; const med=it[Math.floor((it.length-1)/2)].nat, keep=it.filter(v=>it.length<3||v.nat<=med*1.4), t=keep[keep.length-1].nat;
-      it.forEach(v=>v.h=Math.max(v.nat,t)); }); }
-  if(DD.corner){ const hosts=box.querySelectorAll('.rows'), host=hosts.length?hosts[hosts.length-1]:box, dc=document.createElement('canvas'); dc.className='doodle'+(host===box?' free':''); dc.setAttribute('aria-hidden','true'); host.appendChild(dc);
-    const dw=Object.assign({},m.writer,{weight:m.writer.weight*(m.tool==='brush'?0.6:0.85)}), dcol=ID.dcol||(m.tool==='chalk'?pick(r,['#ffd84d','#ff9ccf','#9fe3ff','#f4efe2']):ink);
-    tasks.push(()=>textCanvas(dc,DCH[DD.corner],{seed:m.seed+4343,writer:dw,size:clamp(vw/8,64,104),surface:'washi',transparent:true,color:dcol,pad:0.08})); }
-  if(DD.wall.length && b.clientWidth>=900){ const sw=(b.querySelector('#signc')||b.querySelector('.rcpt')).getBoundingClientRect().width, side=(b.clientWidth-sw)/2, wr=rng(m.seed+4444);
-    const spots=[...(side>=180&&!ID.logo?[{left:'3%',top:'16px'},{right:'3%',top:'16px'}]:[]),...(m.vertical?[]:[{left:'4%',top:'34%'},{right:'4%',top:'34%'},{left:'5%',top:'55%'},{right:'5%',top:'55%'}])];
-    const sp=shuffle(wr,spots), dark=['darkwood','board'].includes(L.wall);
-    DD.wall.forEach((id,i)=>{ if(!sp[i]) return; const c=document.createElement('canvas'); c.className='wdoodle'; c.setAttribute('aria-hidden','true'); Object.assign(c.style,sp[i]); c.style.transform=`rotate(${((wr()-.5)*14).toFixed(1)}deg)`; b.appendChild(c);
-      const tool=dark?'chalk':m.tool==='chalk'?'marker':m.tool, w=makeWriter(wr,'hurry',tool,{weight:tool==='brush'?0.6:0.85});
-      tasks.push(()=>textCanvas(c,DCH[id],{seed:m.seed+4500+i*17,writer:w,size:clamp(b.clientWidth/8,120,180),surface:'washi',transparent:true,color:dark?'#efe6d2':ID.dcol||(tool==='pen'?'#1d2a6b':ID.acc),pad:0.06})); }); }
-  if(!m.vertical && m.tax){ const nb=document.createElement('p'); nb.className='hint'; nb.style.cssText='margin:0;font-size:15px;color:#333'; const hosts=box.querySelectorAll('.rows'); if(hosts.length){ const tc=document.createElement('canvas'); hosts[hosts.length-1].appendChild(tc); tasks.push(()=>textCanvas(tc,'税込',{seed:m.seed+999,writer:m.writer,size:22,surface:'washi',transparent:true,pad:0.2,align:'end',minW:Math.min(560,vw-60),color:ink})); } }
-  sceneTasks(b,m,vw,ink).forEach(t=>tasks.push(t));
-  if(m.ticket){ const te=ticketEl(m,vw,tasks); if(te) b.querySelector('#mscene .notes').appendChild(te); }
-  for(const tk of tasks){ if(gen!==menuGen) return; tk(); await nextFrame(); }
-}
-// the konbini receipt, one button per line
-function receiptMenu(b,box,m,vw,tasks){ b.querySelector('.sign')?.remove(); const width=Math.round(Math.min(vw-8,420));
-  const R=receiptEl({lines:konbiniLines(m),seed:m.seed+5,cols:32,width,cutTop:true,style:{bold:m.id.bold}},(l,el)=>{
-    if(l.sign){ el.id='signbtn'; el.setAttribute('aria-label',tr('Enseigne','Shop sign')); el.onclick=()=>showSign(el); return; }
-    if(l.item){ const idx=MENU.flat.length; MENU.flat.push({w:l.item.w,price:l.item.price,sec:l.item.sec,btn:el,full:l.item.line!==l.item.w?l.item.line:null}); el.setAttribute('aria-label',tr('Article','Item')); el.onclick=()=>clickItem(MENU.flat[idx],el); return; }
-    if(l.word&&WMAP[l.word]){ const idx=MENU.flat.length; MENU.flat.push({w:l.word,btn:el,kind:'rcpt',price:l.price,full:l.t.trim()!==l.word?l.t.trim():null}); el.setAttribute('aria-label',tr('Ligne du ticket','Receipt line')); el.onclick=()=>clickItem(MENU.flat[idx],el); } });
-  box.appendChild(R.el); tasks.push(...R.tasks); }
-// a short receipt left on the counter, for the other shops (now and then)
-function ticketEl(m,vw,tasks){ const r=rng(m.seed+59);
-  const dup=(x,el)=>{ const idx=MENU.flat.length; MENU.flat.push({...x,btn:el,dup:true}); el.setAttribute('aria-label',tr('Ligne du ticket','Receipt line')); el.onclick=()=>clickItem(MENU.flat[idx],el); };
-  const word=(w,el,extra={})=>{ if(!WMAP[w]) return; const idx=MENU.flat.length; MENU.flat.push({w,btn:el,kind:'rcpt',dup:true,...extra}); el.setAttribute('aria-label',tr('Ligne du ticket','Receipt line')); el.onclick=()=>clickItem(MENU.flat[idx],el); };
-  if(DENPYO_SHOPS.includes(m.tk)){ // handwritten bill on a lined pad
-    const its=shuffle(r,MENU.flat.filter(x=>!x.kind&&!x.dup&&typeof x.price==='number')).slice(0,3+Math.floor(r()*3)); if(!its.length) return null;
-    const d=document.createElement('div'); d.className='denpyo'; d.style.setProperty('--rot',((r()-.5)*5).toFixed(1)+'deg'); const wr=makeWriter(r,'hurry','pen'), W0=Math.round(Math.min(vw*.8,300)), sz=Math.round(clamp(W0/10,20,28)); d.style.setProperty('--lh',(Math.round(sz*1.32*DPR)/DPR).toFixed(2)+'px'); let k=0;
-    const row=(txt,price,onEl,col)=>{ const el=document.createElement('button'); el.type='button'; el.className='itm dl'; const cv=document.createElement('canvas'); el.appendChild(cv); d.appendChild(el); onEl(el); const seed=m.seed+800+(k++)*13;
-      tasks.push(()=>textCanvas(cv,txt,{seed,writer:wr,size:sz,transparent:true,surface:'white',pad:.16,align:'start',minW:W0,color:col||'#1d2a6b',after:(x,W,H)=>{ if(price==null) return; const ps=sz*.85*DPR, s2=String(price), its=[]; let xx=W-sz*.2*DPR;
-        for(let i=s2.length-1;i>=0;i--){ const a=(/[0-9]/.test(s2[i])?.6:1)*ps; xx-=a; its.unshift({ch:s2[i],cx:xx+a/2,cy:H/2,size:ps*.8}); } const sim=simulate(its,wr,rng(seed+5)); const tl=new Tool(x,wr.tool,ps*.09*wr.weight,rng(seed+6)); play(tl,sim.samples,0,sim.samples.length); }})); };
-    row('お会計',null,el=>word('お会計',el),'#2f6b3a'); its.forEach(x=>row(x.w,x.price,el=>dup(x,el))); const sum=its.reduce((a,x)=>a+x.price,0); row('合計',sum,el=>word('合計',el,{price:sum}),'#c8261a');
-    return d; }
-  const spec=shortTicket(m,r,vw); if(!spec) return null;
-  const R=receiptEl(spec,(l,el)=>{ if(l.sign){ el.setAttribute('aria-label',tr('Enseigne','Shop sign')); el.onclick=()=>showSign(el); return; } if(l.item) dup(l.item,el); else if(l.word) word(l.word,el,{price:l.price}); });
-  tasks.push(...R.tasks); return R.el; }
-// konbini counter cards, handwritten in marker; seasonal ones come up more in their season
-function popTasks(nb,m,r,vw,phone){ const S0=SEASON_NOW, hr=new Date().getHours(), tasks=[];
-  const hj=S0.summer?'冷やし中華はじめました':S0.autumn?pick(r,['おでんはじめました','中華まんはじめました']):pick(r,['冷やし中華はじめました','おでんはじめました','中華まんはじめました']);
-  const P=[['揚げたて','揚げたて！',2,'kira'],['新発売','新発売！',1.2,'kira'],['全品',`おでん全品${pick(r,[70,80,100])}円`,S0.winter?3:.4,'steam'],['割引',`${pick(r,['お弁当','サラダ','パスタ'])}${pick(r,[10,20,30])}%割引`,1,null],
-    ['半額','半額',hr>=18?3:.6,null],['はじめました',hj,S0.summer||S0.autumn?3:.5,hj.startsWith('冷')?'wave':'steam'],['期間限定','期間限定',.8,pick(r,seasonDoodles().length?seasonDoodles():['kira'])]].filter(p=>WMAP[p[0]]);
-  const picks=[]; while(picks.length<(phone?2:3)&&P.length){ let x=r()*P.reduce((a,p)=>a+p[2],0), i=P.findIndex(p=>(x-=p[2])<0); if(i<0) i=P.length-1; picks.push(P.splice(i,1)[0]); }
-  picks.forEach(([w,txt,,dd],i)=>{ const btn=document.createElement('button'); btn.className='itm note popc'; btn.setAttribute('aria-label',tr('Affichette','Shop card')); const cv=document.createElement('canvas'); btn.appendChild(cv); nb.appendChild(btn); Ambience.paper(btn,w,i);
-    const idx=MENU.flat.length; MENU.flat.push({w,btn,kind:'sign',full:txt!==w?txt:null}); btn.onclick=()=>clickItem(MENU.flat[idx],btn);
-    const surf=w==='半額'?'yellow':pick(r,['yellow','white','pink','yellow','white']), col=w==='半額'||r()<.5?'#c8261a':m.id.acc, t2=txt+(dd&&r()<.75?DCH[dd]:''), len=[...t2].length;
-    const vert=len<=4&&r()<.4, size=Math.round(vert?clamp(vw/14,28,44):Math.min(clamp(vw/14,26,42),Math.min(vw*.62,320)/(len*.92+0.6)));
-    const wr=makeWriter(r,pick(r,['hurry','hurry','kaisho']),pick(r,['marker','marker','chisel']),{weight:1.4});
-    tasks.push(()=>textCanvas(cv,t2,{seed:m.seed+520+i*29,writer:wr,size,vertical:vert,surface:surf,color:col,dcolor:col==='#c8261a'?'#1d4e89':'#c8261a',pad:0.42})); });
-  return tasks; }
-// notices pinned around the menu, and a short exchange between staff and customer
-const TICKET_SHOPS=['ramen','soba','teishoku','don'], CAFE_SHOPS=['cafe','patisserie','bakery'], TICKET_SKIP=['konbini'], DENPYO_SHOPS=['izakaya','yakitori','sakaba','okonomiyaki'];
-function sceneTasks(b,m,vw,ink){ const tasks=[]; if(!PH.signs.length) return tasks; const r=rng(m.seed+77); const phone=vw<520;
-  const nb=b.querySelector('#mscene .notes'), tb=b.querySelector('#mscene .talk');
-  if(m.tk==='konbini') popTasks(nb,m,r,vw,phone).forEach(t=>tasks.push(t)); else {
-  const pool=['禁煙','全席禁煙','現金のみ','お冷はセルフ','ご自由にどうぞ','ラストオーダー','お持ち帰り','定休日','営業時間','お手洗い','予約席','お一人様','お会計','ご注文','お冷','喫煙席','ご予約'];
-  if(TICKET_SHOPS.includes(m.tk)) pool.unshift('食券','券売機','食券制');
-  if(CAFE_SHOPS.includes(m.tk)){ pool.unshift('テイクアウト','イートイン'); if(m.tk==='bakery') pool.unshift('焼きたて'); pool.splice(pool.indexOf('喫煙席'),1); }
-  const picks=[]; if(r()<.4) picks.push(pick(r,['営業中','営業中','満席']));
-  const clash=[['禁煙','全席禁煙','喫煙席'],['食券','券売機','食券制'],['お冷','お冷はセルフ'],['予約席','ご予約'],['テイクアウト','お持ち帰り']];
-  for(const w of shuffle(r,pool)){ if(picks.length>=(phone?2:3)) break; if(!WMAP[w]||clash.some(g=>g.includes(w)&&g.some(x=>picks.includes(x)))) continue; picks.push(w); }
-  const nw=makeWriter(r,pick(r,['kaisho','hurry','gyosho']),pick(r,['marker','brush','marker']));
-  picks.forEach((w,i)=>{ const n=[...w].length; const btn=document.createElement('button'); btn.className='itm note note-'+(i%3); btn.style.setProperty('--tape-rot',((r()-.5)*12).toFixed(1)+'deg'); btn.style.setProperty('--rot',((r()-.5)*7).toFixed(1)+'deg'); btn.setAttribute('aria-label',tr('Écriteau','Notice'));
-    const cv=document.createElement('canvas'); btn.appendChild(cv); nb.appendChild(btn); Ambience.paper(btn,w,i); const idx=MENU.flat.length; MENU.flat.push({w,btn,kind:'sign'}); btn.onclick=()=>clickItem(MENU.flat[idx],btn);
-    const surf=pick(r,['white','white','kinari','yellow','pink']); const vert=n<=4&&r()<.5; const color=(w.includes('禁')||r()<.25)?'#c8261a':null;
-    const size=Math.round(vert? clamp(vw/16,26,40) : Math.min(clamp(vw/16,24,38),(Math.min(vw*.62,300))/(n+0.6)));
-    tasks.push(()=>textCanvas(cv,w,{seed:m.seed+500+i*13,writer:nw,size,vertical:vert,surface:surf,color,pad:0.48,after:(x,W,H)=>{ x.save(); x.globalAlpha=.16; x.strokeStyle='#80643c'; x.lineWidth=DPR; x.beginPath(); x.moveTo(W*.08,H*.12); x.lineTo(W*.92,H*.1); x.stroke(); x.restore(); }})); });
-  }
-  // the exchange
-  const cafe=CAFE_SHOPS.includes(m.tk), kb=m.tk==='konbini', km=['kanmi','chaya'].includes(m.tk), ks=['yakitori','izakaya'].includes(m.tk), sc=pick(r,kb&&PH.konbini&&r()<.85?PH.konbini:cafe&&PH.cafe&&r()<.7?PH.cafe:km&&PH.kanmi&&r()<.6?PH.kanmi:ks&&PH.kushi&&r()<.5?PH.kushi:PH.scenes); const all=MENU.flat.filter(x=>!x.kind&&!x.dup&&x.sec!=='カスタマイズ'&&[...x.w].length<=5), counter=all.filter(x=>['ホットスナック','中華まん','おでん'].includes(x.sec)), dishes=kb&&counter.length?counter:all; const kushi=sc.some(([,l])=>l.includes('|二本|')||l.includes('|一本|')), sk=all.filter(x=>x.sec==='串焼'||['焼鳥','焼き鳥','燒鳥','串カツ'].includes(x.w)), pool=kushi&&sk.length?sk:dishes; const dish=pool.length? (pool.find(x=>knownWord(x.w)&&r()<.6)||pick(r,pool)).w : 'ビール';
-  const bw=makeWriter(r,pick(r,['kaisho','hurry']),'pen'); const maxW=Math.min(vw*(phone?.8:.72),420);
-  sc.forEach(([who,line],i)=>{ const [pre,w,post='']=line.includes('|')? line.split('|') : ['',line]; const full=pre.replace('{d}',dish)+w+post; if(!WMAP[w]) return; const n=[...full].length;
-    const row=document.createElement('div'); row.className='trow '+who; row.innerHTML=`<span class="who" lang="ja" aria-hidden="true">${who==='s'?'店':'客'}</span>`;
-    const btn=document.createElement('button'); btn.className='itm bub'; btn.setAttribute('aria-label',tr('Réplique','Line')); const cv=document.createElement('canvas'); btn.appendChild(cv); row.appendChild(btn); tb.appendChild(row);
-    const idx=MENU.flat.length; MENU.flat.push({w,btn,kind:'talk',full:full!==w?full:null}); btn.onclick=()=>clickItem(MENU.flat[idx],btn);
-    const size=Math.round(Math.min(clamp(vw/20,22,30),(maxW-30)/(n*0.98+0.3)));
-    tasks.push(()=>textCanvas(cv,full,{seed:m.seed+700+i*17,writer:bw,size,surface:'washi',transparent:true,pad:0.2,align:'start',color:who==='s'?'#1d2a6b':null})); });
-  return tasks; }
-function clickItem(it,btn){
-  if(mmode==='explore' || it.isHeader){ const was=btn.classList.contains('sel'); clearSel(); if(!was){ btn.classList.add('sel'); document.getElementById('board').classList.add('hassel'); showInfo(it,undefined,btn); } return; }
-  if(target==null) return; score.n++;
-  const tw=MENU.flat[target].w;
-  if(it===MENU.flat[target]||it.w===MENU.flat[target].w){ buzz(true); if(!qmiss){ S.firsts=(S.firsts||0)+1; store.set(SKEY,S); } score.ok++; streak++; btn.classList.add('good'); const note=qmiss?'':menuReview(tw,true); showInfo(it,true,btn,note); target=null; const sk=document.getElementById('qskip'); if(sk){ sk.textContent=tr('Suivant →','Next →'); sk.classList.add('go'); } }
-  else { buzz(false); streak=0; const note=qmiss?'':menuReview(tw,false); qmiss=true; btn.classList.remove('bad'); void btn.offsetWidth; btn.classList.add('bad'); showInfo(it,false,btn,note); }
-  updScore(); }
-function clearSel(){ document.querySelectorAll('.board .itm').forEach(b=>b.classList.remove('sel')); const bd=document.getElementById('board'); if(bd) bd.classList.remove('hassel'); hidePop(); }
-document.addEventListener('click',e=>{ if(e.target.closest('.qnext')) newQuest(); });
-function hidePop(){ const p=document.getElementById('minfo'); if(p){ p.hidden=true; p.innerHTML=''; } const bd=document.getElementById('board'); if(bd) bd.style.paddingBottom=''; }
-function showPop(html,anchor){ const b=document.getElementById('board'), p=document.getElementById('minfo'); if(!p||!anchor) return;
-  b.style.paddingBottom=''; p.innerHTML=`<button class="x" aria-label="${tr('Fermer','Close')}">✕</button>`+html; p.hidden=false; p.style.left='0px'; p.style.top='0px';
-  p.querySelector('.x').onclick=()=>clearSel();
-  const br0=b.getBoundingClientRect(), ar0=anchor.getBoundingClientRect(); const pw=p.offsetWidth, ph=p.offsetHeight;
-  const z=(br0.width/(b.offsetWidth||br0.width))||1, br={left:br0.left/z,top:br0.top/z}, ar={left:ar0.left/z,top:ar0.top/z,width:ar0.width/z,bottom:ar0.bottom/z};
-  const ax=ar.left-br.left+b.scrollLeft+ar.width/2; const left=clamp(ax-pw/2, b.scrollLeft+8, Math.max(b.scrollLeft+8, b.scrollLeft+b.clientWidth-pw-8));
-  const below=ar.bottom-br.top+b.scrollTop+14, above=ar.top-br.top+b.scrollTop-ph-14; const content=b.scrollHeight; let top=below, up=false;
-  if(below+ph+12>content && above>8){ top=above; up=true; } else { const need=below+ph+20-content; if(need>0) b.style.paddingBottom=(parseFloat(getComputedStyle(b).paddingBottom)+need)+'px'; }
-  p.style.left=left+'px'; p.style.top=top+'px'; p.classList.toggle('up',up); p.style.setProperty('--ax',clamp(ax-left,18,pw-18)+'px');
-  const r=p.getBoundingClientRect(); if(!TEXTPICK&&(r.bottom>innerHeight||r.top<0)) p.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
-function priceBlock(it,m){ if(it.price==null) return '';
-  if(it.price==='時価') return `<div class="price"><span class="lab">${tr('Prix','Price')}</span><span class="big">時価</span><span>じか · <span class="mono">jika</span> · ${tr('prix du marché du jour','today’s market price')}</span></div>`;
-  const nr=numReading(it.price); const written=priceText(it.price,m.vertical?m.pstyle:'arabic');
-  return `<div class="price"><span class="lab">${tr('Prix','Price')}</span><span class="big">${it.price} ¥</span>${written!==it.price+'円'?`<span>${tr('écrit','written')} <b style="font-family:var(--f-jp);font-weight:600">${esc(written)}</b></span>`:''}<span>${esc(nr.kana)}</span><span class="mono" style="text-transform:none;color:var(--mute)">${esc(nr.romaji)}</span></div>`; }
-function showInfo(it,ok,btn,note){ const w=WMAP[it.w]||[it.w,'','']; const m=MENU; const sec=it.sec?WMAP[it.sec]:null;
-  showPop(`${ok===false?`<p class="feedback ko" style="margin:0 0 8px">${tr('Raté · voici ce que vous avez touché','Missed · here is what you tapped')}</p>`:ok?`<p class="feedback ok" style="margin:0 0 8px">${tr('Trouvé !','Found it!')}</p>`:''}${note?`<p class="qnote">${esc(note)}</p>`:''}
-    ${ok===true?`<button class="btn k qnext" type="button">${tr('Mot suivant →','Next word →')}</button>`:''}${it.full?`<p class="full" lang="ja">${esc(it.full)}</p>`:''}<div class="whead"><div class="w">${esc(w[0])}</div>${favoriteBtn(w[0])}</div><div class="answer" style="margin-top:6px"><div class="rd">${hasKanji(w[0])?esc(w[1]):''}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(w[0])}${reviewBtn(firstId(w[0]))?`<div class="row">${reviewBtn(firstId(w[0]))}</div>`:''}
-    ${priceBlock(it,m)}
-    ${sec?`<p class="hint" style="margin:10px 0 0">${tr('Rubrique','Section')} ${esc(sec[0])} · ${esc(toRomaji(sec[1]))} · ${esc(sec[2])}</p>`:''}
-    <div style="height:12px"></div>${wordChips(w[0]+(typeof it.price==='number'&&m.vertical?priceText(it.price,m.pstyle):''))}`, btn||it.btn); }
-function showSign(btn){ const s=MENU.shop; clearSel(); const L=LANG==='en'?1:0;
-  const parts=(s.parts||[]).map(([w,r])=>{ const x=NX[w]; return `<div class="spart"><div class="sh"><b>${esc(w)}</b><span class="rd2">${esc(r)}</span>${sayBtn(w,r)}</div>${x?`<p>${esc(x[L])}</p>`:''}</div>`; }).join('');
-  showPop(`<p class="lab" style="margin:0">${tr('Enseigne','Shop sign')}</p><div class="w">${esc(s.jp)}</div><div class="answer" style="margin-top:6px"><div class="rd">${esc(s.rd)}${sayBtn((s.parts||[]).map(p=>p[0]).join('|'),s.rd)}</div><div class="ro">${esc(toRomaji(s.rd))}</div><div class="mn">${esc(MENU.t.jp)} · ${esc(MENU.t.fr)}${MENU.reg?' · '+esc(MENU.reg.fr):''}</div></div><div class="sparts">${parts}</div>${wordChips(s.jp)}`, btn); }
-function updateMenuLabels(){ if(!MENU) return; const readable=mmode==='explore'; MENU.flat.forEach((it,i)=>{ const title=readable?(it.full||it.w):tr('Élément ','Item ')+(i+1); it.btn.setAttribute('aria-label',title); it.btn.querySelector('canvas')?.setAttribute('aria-hidden','true'); }); }
-// the menu in print, in a sheet: tapping a word answers the challenge (when one is asked) and opens its card
-let TEXTPICK=false;
-function openMenuText(){ if(!MENU) return; const m=MENU, body=document.getElementById('dlgbody'); const groups=[];
-  const add=(h,list)=>{ list=list.filter(i=>!m.flat[i].dup); if(list.length) groups.push([h,list]); };
-  const idx=m.flat.map((x,i)=>i); const secs=[...new Set(idx.filter(i=>!m.flat[i].kind&&m.flat[i].sec!=null).map(i=>m.flat[i].sec))];
-  if(m.layout==='receipt') add(['領収証',tr('Ticket','Receipt')],idx.filter(i=>!m.flat[i].kind||m.flat[i].kind==='rcpt'));
-  else secs.forEach(h=>add([h,WMAP[h]?'':''],idx.filter(i=>!m.flat[i].kind&&m.flat[i].sec===h)));
-  add(['貼紙',tr('Affichettes','Notices')],idx.filter(i=>m.flat[i].kind==='sign')); add(['会話',tr('Au comptoir','At the counter')],idx.filter(i=>m.flat[i].kind==='talk'));
-  const q=target!=null&&mmode!=='explore'? document.querySelector('#mquest .quest b') : null;
-  body.innerHTML=`<div class="mtl"><div class="mshop"><b lang="ja">${esc(m.shop.jp)}</b><span>${esc(m.t.jp)} · ${esc(m.t.fr)}</span></div>${q?`<p class="mq">${tr('Trouve','Find')} <b>${q.innerHTML}</b></p>`:''}
-    ${groups.map(([[h,l],list])=>`<section><h3><span class="j" lang="ja">${esc(h)}</span>${esc(l)}</h3><div class="its">${list.map(i=>{ const it=m.flat[i]; return `<button class="mt" type="button" data-i="${i}"><span class="w" lang="ja">${esc(it.full||it.w)}</span>${typeof it.price==='number'?`<span class="p">${esc(priceText(it.price,'arabic'))}</span>`:it.price==='時価'?'<span class="p" lang="ja">時価</span>':''}</button>`; }).join('')}</div></section>`).join('')}</div>`;
-  body.querySelectorAll('button.mt').forEach(b=>b.onclick=()=>{ const it=m.flat[+b.dataset.i]; let fb='';
-    if(mmode!=='explore'&&target!=null){ const ok=it===m.flat[target]||it.w===m.flat[target].w; TEXTPICK=true; try{ clickItem(it,it.btn); } finally { TEXTPICK=false; } hidePop(); b.classList.add(ok?'good':'bad');
-      fb=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Trouvé !','Found it!'):tr('Raté · voici ce que vous avez choisi','Missed · here is what you picked')}</p>`; }
-    openWord(it.w); const bd=document.getElementById('dlgbody'); bd.insertAdjacentHTML('afterbegin',`<button class="btn" type="button" id="mtback" style="margin-bottom:12px">← ${tr('Version texte','Text version')}</button>${it.full?`<p class="full" lang="ja" style="margin:0 0 8px;font-size:18px">${esc(it.full)}</p>`:''}${fb}`);
-    bd.querySelector('#mtback').onclick=openMenuText; });
-  if(!dlg.open) dlg.showModal(); body.scrollTop=0; }
-let QSET=false;
-function updScore(){ const s=document.querySelector('#mquest .sc'); if(s){ s.innerHTML=streak>1?`<span lang="ja">連</span>${streak}`:''; s.title=`${score.ok} / ${score.n}`; } }
-function newQuest(){ const q=document.getElementById('mquest'); target=null; document.querySelectorAll('.board .itm').forEach(b=>b.classList.remove('good','bad','sel')); clearSel();
-  document.querySelectorAll('#v-menu .modes button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.m==='explore')===(mmode==='explore'))));
-  updateMenuLabels();
-  if(mmode==='explore'||!MENU||!MENU.flat.length){ q.innerHTML=''; return; }
-  qmiss=false; const idx=MENU.flat.map((x,i)=>i).filter(i=>!MENU.flat[i].dup); const kn=idx.filter(i=>knownWord(MENU.flat[i].w)); if(qpool==='known'&&!kn.length&&(newQuest.tries=(newQuest.tries||0)+1)<12){ genMenu(); return; } newQuest.tries=0; const base=qpool==='known'&&kn.length? kn : idx;
-  // each word is asked once per menu; when none is left, a new menu is drawn
-  const asked=MENU.asked||(MENU.asked=new Set()); let pool=base.filter(i=>!asked.has(i)); if(!pool.length){ genMenu(); return; } const fp=pool.filter(i=>MENU.focus&&MENU.focus.has(MENU.flat[i].w)); if(fp.length) pool=fp;
-  let t=0; for(let k=0;k<6;k++){ t=pool[Math.floor(Math.random()*pool.length)]; if(t!==lastTarget||pool.length<2) break; } asked.add(t); lastTarget=t; target=t; const w=WMAP[MENU.flat[target].w];
-  // clue: the one asked for, or in auto the side of the word that is the least worked (meaning card vs reading card), a coin toss when even
-  if(QCLUE!=='auto') mmode=QCLUE; else { const st=id=>{ const c=S.cards[id]; return !CARDS.includes(id)?Infinity:!c?-1:c.reps>0?c.ivl+c.reps:0; }, a=st('m:'+w[0]), b=st('r:'+w[0]); mmode=a<b?'meaning':b<a?'reading':Math.random()<.5?'meaning':'reading'; }
-  lastQ=mmode;
-  const kanaOnly=!hasKanji(w[0]); const main = mmode==='meaning'? w[2] : kanaOnly? toRomaji(w[1]) : w[1]; const hidden = mmode==='meaning'? `${w[1]} · ${toRomaji(w[1])}` : w[2];
-  const nk=MENU.flat.filter(x=>knownWord(x.w)).length;
-  q.innerHTML=`<div class="quest">
-    <b>${esc(main)}${mmode==='reading'&&!kanaOnly?` <span class="mono" style="font-size:16px;text-transform:none;opacity:.8">${esc(toRomaji(w[1]))}</span>`:''}</b>
-    <button class="spoiler" id="qsp" title="${tr('Afficher l’indice','Show the hint')}">${esc(hidden)}</button><span class="sc"></span><button class="qset" id="qset" aria-expanded="${QSET}" aria-label="${tr('Réglages du défi','Challenge settings')}" title="${tr('Réglages du défi','Challenge settings')}">⚙</button><button class="btn" id="qskip">${tr('Passer','Skip')}</button><div class="qgroups"${QSET?'':' hidden'}><div class="qmode" role="group" aria-label="${tr('Indice donné','Clue')}"><button data-q="auto" aria-pressed="${QCLUE==='auto'}" title="${tr('Sens ou lecture, selon ce qui est le moins travaillé pour chaque mot','Meaning or reading, whichever the word needs most')}">Auto</button><button data-q="meaning" aria-pressed="${QCLUE==='meaning'}">${tr('Sens','Meaning')}</button><button data-q="reading" aria-pressed="${QCLUE==='reading'}">${tr('Lecture','Reading')}</button></div><div class="qmode" role="group" aria-label="${tr('Mots demandés','Words asked')}"><button data-p="known" aria-pressed="${qpool==='known'}" title="${tr('Mots déjà appris sur ce menu','Words you have learned on this menu')}">${tr('Mes mots','My words')} ${nk}</button><button data-p="all" aria-pressed="${qpool==='all'}">${tr('Tous','All')}</button></div></div></div>`;
-  q.querySelector('#qset').onclick=e=>{ QSET=!QSET; e.currentTarget.setAttribute('aria-expanded',QSET); q.querySelector('.qgroups').hidden=!QSET; };
-  updScore(); q.querySelector('#qskip').onclick=()=>{ streak=0; newQuest(); }; q.querySelector('#qsp').onclick=e=>e.currentTarget.classList.toggle('on');
-  q.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ QCLUE=b.dataset.q; try{ localStorage.setItem('menyomi.qclue',QCLUE); }catch(e){} newQuest(); });
-  q.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ qpool=b.dataset.p; try{ localStorage.setItem('menyomi.qpool',qpool); }catch(e){} if(qpool==='known'&&!nk) genMenu(); else newQuest(); }); }
-document.querySelector('#v-menu .modes').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; mmode=b.dataset.m==='explore'?'explore':lastQ; score={ok:0,n:0}; streak=0; newQuest(); });
-const freeMenu=e=>{ const type=document.getElementById('mtype').value,region=document.getElementById('mreg').value; if(e?.target.id==='mtype') document.getElementById('mtype').value=type; if(e?.target.id==='mreg') document.getElementById('mreg').value=region; genMenu(); };
-document.getElementById('mnew').onclick=freeMenu; document.getElementById('mtype').onchange=freeMenu; document.getElementById('mreg').onchange=freeMenu;
-addEventListener('keydown',e=>{ if(e.key==='Escape') clearSel(); });
-// a tap anywhere outside the dish card closes it (tapping another dish opens that one instead)
-document.addEventListener('click',e=>{ const p=document.getElementById('minfo'); if(!p||p.hidden) return; if(e.target.closest('#minfo,.board .itm,#signbtn,dialog')) return; clearSel(); });
-let menuResize=null, menuW=innerWidth; addEventListener('resize',()=>{ clearTimeout(menuResize); menuResize=setTimeout(()=>{ if(Math.abs(innerWidth-menuW)<2) return; menuW=innerWidth; if(MENU && document.getElementById('v-menu').classList.contains('on')) renderMenu(); },400); });
-
-// ---------- atelier
+__MENUS__// ---------- atelier
 // glyphs also exist for bare components (so their sheet can be drawn); the writing lists keep to characters seen on menus
 const SEEN_TXT=[...WORDS.map(w=>w[0]), ...Object.values(DATA.types).flatMap(t=>[t.jp,...t.names,...(t.names_n||[]).map(n=>n[0])]), ...DATA.names.map(n=>n[0]), ...Object.values(DATA.regions).map(r=>r.jp)].join('');
 let atelierChar='焼', apad=null; const WRITABLE=[...new Set([...CARDS.filter(id=>id[0]==='w').map(id=>id.slice(2)), ...Object.keys(KVG).filter(c=>isKanji(c)&&c!=='〇'&&SEEN_TXT.includes(c))])];
@@ -2489,7 +2231,7 @@ function aList(){ const q=document.getElementById('aq').value, R=aFind(q), box=d
 function aOpen(){ const p=document.getElementById('asearch'), q=document.getElementById('aq'); AKNOWN=new Set(WRITABLE.filter(knownKanji)); p.hidden=false; document.getElementById('asel').setAttribute('aria-expanded','true'); q.value=''; aList(); q.focus(); }
 function aClose(){ const p=document.getElementById('asearch'); if(p.hidden) return; p.hidden=true; document.getElementById('asel').setAttribute('aria-expanded','false'); }
 function bindAtelier(){ const $=id=>document.getElementById(id);
-  const T=[['aghost','Modèle','Guide'],['aanim','Ordre des traits','Stroke order'],['ademo','Démonstration','Demo'],['aundo','Annuler','Undo'],['aclear','Effacer','Clear'],['acheck','Vérifier','Check']];
+  const T=[['aghost','Modèle','Guide'],['aanim','Ordre des traits : modèle numéroté','Stroke order: numbered guide'],['ademo','Démonstration : geste au pinceau','Demo: brush movement'],['aundo','Annuler','Undo'],['aclear','Effacer','Clear'],['acheck','Vérifier','Check']];
   for(const [id,fr,en] of T){ $(id).title=tr(fr,en); $(id).setAttribute('aria-label',tr(fr,en)); }
   $('aq').placeholder=tr('kanji, sens, lecture…','kanji, meaning, reading…'); $('asel').title=tr('Chercher un kanji','Search a kanji');
   $('asel').onclick=()=>$('asearch').hidden?aOpen():aClose();
@@ -2563,6 +2305,7 @@ const byKana=(a,b)=>toHira(a[1]).localeCompare(toHira(b[1]),'ja');
 function renderVocab(){
   const tabs=[['all','あ→ん',tr('Tous','All')],['favorites','保存',tr('Mes favoris','Saved words')],...Object.entries(TYPES).map(([k,t])=>[k,t.jp,t.fr.replace(/ \(.*\)/,'')]),['regions','名物',tr('Régions','Regions')],['mentions','表記',tr('Mentions et abréviations','Notices and short forms')],['phrases','店で',tr('Au restaurant','At the restaurant')]];
   document.getElementById('vtabs').innerHTML=tabs.map(([k,j,f])=>`<button data-v="${k}" aria-pressed="${k===vTab}"><span class="j">${esc(j)}</span>${esc(f)}</button>`).join('');
+  document.getElementById('vcategory').innerHTML=tabs.map(([k,j,f])=>`<option value="${k}"${k===vTab?' selected':''}>${esc(j)} · ${esc(f)}</option>`).join('');
   const q=document.getElementById('vsearch').value.trim().toLowerCase(), nq=normRo(q); let html='', n=0;
   const hit=w=>!q||w[0].includes(q)||w[1].includes(q)||toHira(w[1]).includes(toHira(q))||w[2].toLowerCase().includes(q)||(nq.length>1&&normRo(toRomaji(w[1])).includes(nq));
   if(q){ const list=WORDS.filter(w=>hit(w)&&(vTab!=='favorites'||favorite(w[0]))).sort(byKana); n=list.length; html=vGroup('検索',tr('Résultats','Results'),list)||'<p class="hint">'+tr('Aucun mot ne correspond.','No matching word.')+'</p>'; }
@@ -2575,6 +2318,7 @@ function renderVocab(){
   { const ix=document.getElementById('vidx'); const rows=vTab==='all'&&!q? [...html.matchAll(/data-j="(.)行"/g)].map(m=>m[1]) : []; ix.innerHTML=rows.map(r=>`<button type="button" lang="ja" data-ix="${r}">${r}</button>`).join(''); ix.hidden=rows.length<3; }
   document.getElementById('vlf').innerHTML=lfBar(); document.getElementById('vbody').innerHTML=html; document.getElementById('vcount').textContent=`${n} ${tr('mots','words')}`; const personal=document.getElementById('review-favorites'); if(personal) personal.onclick=reviewPersonal; }
 document.getElementById('vtabs').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; vTab=b.dataset.v; document.getElementById('vsearch').value=''; renderVocab(); });
+document.getElementById('vcategory').onchange=e=>{vTab=e.target.value;document.getElementById('vsearch').value='';renderVocab();};
 document.getElementById('vsearch').oninput=renderVocab;
 document.getElementById('vidx').addEventListener('click',e=>{ const b=e.target.closest('[data-ix]'); if(!b) return; const g=document.querySelector(`#vbody .vgroup[data-j="${b.dataset.ix}行"]`); if(g) g.scrollIntoView({block:'start',behavior:'auto'}); });
 document.getElementById('vbody').addEventListener('click',e=>{ if(e.target.closest('[data-k]')) return; const b=e.target.closest('.vrow'); if(!b) return;
@@ -2943,205 +2687,7 @@ function renderSync(host){ if(!host||!document.body.contains(host)) return; cons
   addEventListener('scroll',()=>{ if(!mq.matches) return; const y=scrollY, dy=y-lastY; if(Math.abs(dy)<8) return;
     const atEnd=innerHeight+y>=document.documentElement.scrollHeight-4; B.classList.toggle('navhide',dy>0&&y>60&&!atEnd); lastY=y; },{passive:true});
   addEventListener('hashchange',()=>B.classList.remove('navhide')); })();
-// ---------- stamp book (帳): review days on a retro wall calendar with the 72 micro-seasons, a stamp-rally booklet for the shops, and tiered milestones.
-// No streaks: only the total number of days with a review counts.
-var SHOPS=[['izakaya','酒','Izakaya','Izakaya'],['yakitori','鳥','Yakitori','Yakitori'],['sakaba','盃','Bar à saké','Sake bar'],['ramen','麺','Ramen','Ramen'],['soba','蕎','Soba','Soba'],['sushi','鮨','Sushi','Sushi'],['don','丼','Donburi','Donburi'],['teishoku','定','Teishoku','Teishoku'],
-  ['konbini','店','Konbini','Konbini'],['okonomiyaki','焼','Okonomiyaki','Okonomiyaki'],['kissaten','喫','Kissaten','Kissaten'],['cafe','珈','Café','Café'],['chaya','茶','Salon de thé','Tea house'],['kanmi','甘','Douceurs','Sweets'],['patisserie','菓','Pâtisserie','Patisserie'],['bakery','麦','Boulangerie','Bakery']];
-var OLDM=['睦月','如月','弥生','卯月','皐月','水無月','文月','葉月','長月','神無月','霜月','師走'];
-function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-const VIB_ON=()=>lsGet('menyomi.vib')!=='0';
-const shopLabel=s=>LANG==='en'?s[3]:s[2];
-function shopWords(k){ return TYPES[k]? [...new Set(TYPES[k].sections.flatMap(s=>s[1]))].filter(w=>WMAP[w]) : []; }
-function shopPct(k){ const ws=shopWords(k); return ws.length? ws.filter(knownWord).length/ws.length : 0; }
-// a shop gets its stamp once 80 % of its words are read; a stamp stays even if a word slips later
-function checkStamps(){ const got=[]; S.stamps=S.stamps||{}; for(const s of SHOPS) if(TYPES[s[0]]&&!S.stamps[s[0]]&&shopPct(s[0])>=.8){ S.stamps[s[0]]=Date.now(); got.push(s); } if(got.length) store.set(SKEY,S); return got; }
-function reviewDays(){ const s=new Set(S.rdays||[]); for(const [d,v] of Object.entries(S.days||{})) if(v[1]) s.add(d); return s; }
-function tracks(){ const days=reviewDays().size, words=WORDS.filter(w=>knownWord(w[0])).length, kan=CARDS.filter(id=>id[0]==='w'&&S.cards[id]&&S.cards[id].reps>0).length;
-  return [['日',tr('Jours de révision','Review days'),tr('jours avec une révision','days with a review'),days,[10,30,100,200,365]],
-    ['語',tr('Mots lus','Words read'),tr('mots appris','words learned'),words,[10,50,100,250,500]],
-    ['回',tr('Révisions','Reviews'),tr('cartes revues','cards reviewed'),S.nrev||0,[100,500,1000,5000,10000]],
-    ['書',tr('Kanji écrits','Kanji written'),tr('kanji tracés','kanji traced'),kan,[10,50,150,300,600]],
-    ['皆',tr('Trouvés du premier coup','Found at first try'),tr('plats trouvés sur un menu','dishes found on a menu'),S.firsts||0,[1,10,50,100,500]]]; }
-const tiersGot=()=>tracks().reduce((a,t)=>a+t[4].filter(x=>t[3]>=x).length,0);
-// the red dot on 帳: a shop stamp or a milestone tier not seen yet
-function stampDot(){ const b=document.getElementById('stampbtn'); if(!b) return; checkStamps(); const seen=+(lsGet('menyomi.stseen')||0), tseen=+(lsGet('menyomi.tseen')||0);
-  const on=Object.values(S.stamps||{}).some(at=>at>seen)||tiersGot()>tseen; let i=b.querySelector('i'); if(on&&!i) b.insertAdjacentHTML('beforeend','<i aria-hidden="true"></i>'); else if(!on&&i) i.remove(); }
-// rubber stamp: wobbly double ring (or square) in vermilion, the kanji written with the brush, uneven ink and paper tooth
-function stampCanvas(ch,o={}){ const size=o.size||90, r=rng(o.seed||7), D=Math.max(2,DPR||1)*1.25, S2=Math.round(size*D), col=o.col||'#c8261a';
-  const c=document.createElement('canvas'); c.width=S2; c.height=S2; c.style.width=size+'px'; c.style.height=size+'px'; c.className='stmp'; c.setAttribute('aria-hidden','true');
-  const x=c.getContext('2d'); x.save(); x.translate(S2/2,S2/2); x.rotate(o.rot!=null?o.rot:(r()-.5)*0.4); x.strokeStyle=col; x.fillStyle=col; x.lineCap='round'; x.lineJoin='round';
-  const lw=S2*(o.lw||0.05), shape=o.shape||'circle';
-  const wob=f=>{ x.beginPath(); for(let a=0;a<=72;a++){ const t=a/72*6.283, rr=S2*f*(1+(r()-.5)*0.03); const px=Math.cos(t)*rr, py=Math.sin(t)*rr; a?x.lineTo(px,py):x.moveTo(px,py); } x.closePath(); x.stroke(); };
-  if(shape==='circle'){ x.lineWidth=lw; wob(0.44); if(!o.single){ x.lineWidth=lw*.35; wob(0.36); } }
-  else { x.lineWidth=lw; const h=S2*.42; x.beginPath(); x.moveTo(-h,-h+S2*.04); x.lineTo(-h+(r()-.5)*S2*.01,h); x.lineTo(h,h+(r()-.5)*S2*.01); x.lineTo(h+(r()-.5)*S2*.01,-h); x.closePath(); x.stroke(); }
-  const kf=o.kf||(shape==='circle'&&!o.single?0.5:0.6);
-  if(ch.trim()&&KVG[ch]&&!o.font){ const k=document.createElement('canvas'); textCanvas(k,ch,{seed:o.seed||7,writer:makeWriter(rng(o.seed||7),'kaisho','brush',{weight:o.weight||1.3}),size:60,surface:'washi',transparent:true,color:col,pad:0.05});
-    const sc=S2*kf/Math.max(k.width,k.height); const w=k.width*sc, h=k.height*sc; x.drawImage(k,-w/2,-h/2+(o.ky||0)*S2,w,h); }
-  else if(ch.trim()){ x.font=`700 ${S2*kf*0.92}px "Klee One","Zen Kaku Gothic New",serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(ch,0,(o.ky||0)*S2+S2*.03); }
-  if(o.sub){ x.font=`700 ${S2*0.13}px "IBM Plex Mono",monospace`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(o.sub,0,S2*(o.subY||0.29)); }
-  x.restore(); x.globalCompositeOperation='destination-out';
-  const a=r()*6.283, gx=S2/2+Math.cos(a)*S2*.55, gy=S2/2+Math.sin(a)*S2*.55, g=x.createRadialGradient(gx,gy,0,gx,gy,S2*.55); g.addColorStop(0,`rgba(0,0,0,${(.35+r()*.35).toFixed(2)})`); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,S2,S2);
-  for(let i=0;i<S2*1.6;i++){ x.globalAlpha=.25+r()*.75; x.beginPath(); x.arc(r()*S2,r()*S2,.6+r()*r()*S2*.012,0,7); x.fill(); }
-  for(let i=0;i<5;i++){ x.globalAlpha=.15+r()*.3; x.beginPath(); const y0=r()*S2; x.moveTo(0,y0); x.lineTo(S2,y0+(r()-.5)*S2*.2); x.lineWidth=.6+r()*1.6; x.strokeStyle='#000'; x.stroke(); }
-  x.globalAlpha=1; x.globalCompositeOperation='source-over'; return c; }
-const shopStamp=(s,size)=>{ const i=SHOPS.indexOf(s); return stampCanvas(s[1],{size,seed:31+i*7,shape:i%3===2?'square':'circle'}); };
-// ---- calendar data: Japanese public holidays, the solar term and micro-season of a day
-function jpHolidays(y){ const h={}, add=(m,d,n)=>{ h[m+'-'+d]=n; }, mon=(m,k)=>{ const f=new Date(y,m-1,1).getDay(); return 1+((8-f)%7)+(k-1)*7; }, b=y-1980, q=Math.floor(b/4);
-  add(1,1,'元日'); add(1,mon(1,2),'成人の日'); add(2,11,'建国記念の日'); add(2,23,'天皇誕生日'); add(3,Math.floor(20.8431+0.242194*b)-q,'春分の日'); add(4,29,'昭和の日');
-  add(5,3,'憲法記念日'); add(5,4,'みどりの日'); add(5,5,'こどもの日'); add(7,mon(7,3),'海の日'); add(8,11,'山の日'); add(9,mon(9,3),'敬老の日'); add(9,Math.floor(23.2488+0.242194*b)-q,'秋分の日');
-  add(10,mon(10,2),'スポーツの日'); add(11,3,'文化の日'); add(11,23,'勤労感謝の日');
-  for(const k of Object.keys(h)){ const [m,d]=k.split('-').map(Number); if(new Date(y,m-1,d).getDay()!==0) continue; const t=new Date(y,m-1,d+1); while(h[(t.getMonth()+1)+'-'+t.getDate()]) t.setDate(t.getDate()+1); h[(t.getMonth()+1)+'-'+t.getDate()]='振替休日'; }
-  // a weekday squeezed between two holidays is one too (Silver Week)
-  const r=new Date(y,8,1); for(;r.getMonth()===8;r.setDate(r.getDate()+1)){ const k=(m,d)=>h[m+'-'+d], d=r.getDate(); if(!k(9,d)&&k(9,d-1)&&k(9,d+1)&&r.getDay()!==0) h['9-'+d]='国民の休日'; }
-  return h; }
-const koIdx=(m,d)=>{ const md=m*100+d; let best=-1, bmd=-1, top=-1, tmd=-1; SEASONS.ko.forEach((k,i)=>{ const v=k[0]*100+k[1]; if(v<=md&&v>bmd){ best=i; bmd=v; } if(v>tmd){ top=i; tmd=v; } }); return best<0?top:best; };
-const sekkiOf=i=>Math.floor(i/3);
-const SEASON_JP=['春','夏','秋','冬'];
-const roma=rd=>rd.split(/\s+/).map(romaji1).join(' ');
-// doodles on the wall calendar, by month: spring flowers, summer sun and waves, autumn leaves, winter mountain and cranes
-const CAL_DD=m=>[[['fuji','#3d5a7a'],['tsuru','#1b1712'],['kumo','#5d6e7e']],[['sakura','#d46a86'],['dango','#6f8f3a'],['kumo','#5d6e7e']],[['sun','#d9861c'],['nami','#2f6f9a'],['kumo','#5d6e7e']],[['momiji','#b5481e'],['icho','#c49a1c'],['kumo','#5d6e7e']]][Math.floor((m%12)/3)];
-let CKM=null; // month shown on the calendar: [year, month 1-12]
-let CKW=null; // layout the page was drawn for, to redraw when it changes
-function renderCarnet(){ const v=document.getElementById('v-carnet'); if(!v) return; const wide=DESK(); CKW=wide; const now=new Date(Date.now()-DAY0*36e5);
-  if(!CKM) CKM=[now.getFullYear(),now.getMonth()+1]; const [Y,M]=CKM, isNow=Y===now.getFullYear()&&M===now.getMonth()+1;
-  checkStamps(); const rd=reviewDays(), nst=Object.keys(S.stamps||{}).length, mdays=[...rd].filter(d=>d.startsWith(`${Y}-${String(M).padStart(2,'0')}-`)).length;
-  lsSet('menyomi.stseen',String(Date.now())); lsSet('menyomi.tseen',String(tiersGot())); stampDot();
-  const MN=LANG==='en'?['January','February','March','April','May','June','July','August','September','October','November','December']:['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-  const ti=isNow?koIdx(M,now.getDate()):koIdx(M,15), sk=SEASONS.sekki[sekkiOf(ti)], season=SEASON_JP[Math.floor(((sekkiOf(ti))%24)/6)];
-  const first=koIdx(M,1), inMonth=SEASONS.ko.map((k,i)=>i).filter(i=>SEASONS.ko[i][0]===M), rows=SEASONS.ko[first][0]===M&&SEASONS.ko[first][1]===1?inMonth:[first,...inMonth];
-  const nd=new Date(Y,M,0).getDate(), todayKo=isNow?koIdx(M,now.getDate()):-1, L=LANG==='en';
-  const rowHTML=(i,n)=>{ const k=SEASONS.ko[i], st=k[0]===M?k[1]:1, nx=rows[n+1]!=null?SEASONS.ko[rows[n+1]][1]-1:nd, skn=k[8]||(n===0?SEASONS.sekki[sekkiOf(i)][0]:'');
-    return `<div class="kor${i===todayKo?' cur':''}" role="button" tabindex="0" aria-expanded="false" data-ko="${i}"><span class="sk2" lang="ja">${skn}</span><span class="kd">${st===nx?st:st+'–'+nx}</span><span class="kj" lang="ja">${k[2]}</span>${wide?`<span class="kn"><span class="kk" lang="ja">${k[3].replace(/\s+/g,'')}</span><span class="rr">${roma(k[3])}</span></span>`:''}<span class="fr">${esc(L?k[5]:k[4])}</span></div>`; };
-  v.innerHTML=`<div class="ck">
-   <div class="ck-h"><h1>${tr('Carnet de tampons','Stamp book')} <span class="jp">スタンプ帳</span></h1><p><b>${rd.size}</b> ${rd.size>1?tr('jours de révision','review days'):tr('jour de révision','review day')} · <b>${nst}</b> ${nst>1?tr('boutiques tamponnées','shops stamped'):tr('boutique tamponnée','shop stamped')}</p></div>
-   <div class="ck-cols"><div class="ck-l">
-    <div><div class="ck-lab">${tr('Calendrier','Calendar')} <i>${mdays} ${mdays>1?tr('jours ce mois-ci','days this month'):tr('jour ce mois-ci','day this month')}</i></div>
-     <div class="rcal" style="--washi:url(${surfaceURL('washi')});--tp:${TAPES[2]}">
-      <div class="rc-nav"><button id="ckprev" aria-label="${tr('Mois précédent','Previous month')}">‹</button><button id="cknext" aria-label="${tr('Mois suivant','Next month')}"${isNow?' disabled':''}>›</button></div>
-      <div class="rc-top"><div class="rc-num">${M}</div><div class="rc-old" lang="ja"></div><div class="rc-meta"><span class="y">${Y} · 令和${Y-2018}年</span><span class="m">${MN[M-1]}</span><span class="s" lang="ja">${season} · ${sk[0]}の候</span></div></div>
-      <div class="rc-g">${['日','月','火','水','木','金','土'].map((d,i)=>`<div class="wd ${i===0?'su':i===6?'sa':''}" lang="ja">${d}</div>`).join('')}</div>
-      <div class="rc-ko">${rows.map(rowHTML).join('')}</div>
-     </div></div>
-    <div><div class="ck-lab">旬 · ${tr('De saison','In season')} <i>${tr('sur les menus en ce moment','on the menus right now')}</i></div><div class="shun"></div></div>
-    ${wide?`<div><div class="ck-lab">${tr('L’année','The year')} <i>${Y}</i></div><div class="year"></div></div>`:''}</div>
-   <div class="ck-l">
-    <div><div class="ck-lab">${tr('Boutiques','Shops')} <i>${tr('tampon à 80 % des mots lus','stamp at 80 % of the words read')}</i></div><div class="book"><div class="pgs" style="--washi:url(${surfaceURL('washi')})"></div><div class="tabs2" role="group"><button aria-pressed="true" lang="ja">一</button><button aria-pressed="false" lang="ja">二</button></div></div></div>
-    <div><div class="ck-lab">${tr('Étapes','Milestones')} <i>${tr('5 paliers chacune','5 tiers each')}</i></div><div class="miles"></div></div>
-    ${wide?'':`<div><div class="ck-lab">${tr('L’année','The year')} <i>${Y}</i></div><div class="year"></div></div>`}</div></div></div>`;
-  // calendar: old month name with the brush, days with review stamps, holidays and solar terms
-  const oc=document.createElement('canvas'); v.querySelector('.rc-old').appendChild(oc); textCanvas(oc,OLDM[M-1],{seed:800+M,writer:makeWriter(rng(800+M),'kaisho','brush',{weight:1}),size:wide?40:34,vertical:true,surface:'washi',transparent:true,color:'#1b1712',pad:0.05}); oc.setAttribute('aria-label',OLDM[M-1]);
-  const g=v.querySelector('.rc-g'), hol=jpHolidays(Y), off=new Date(Y,M-1,1).getDay(), cells=Math.ceil((off+nd)/7)*7, pd=new Date(Y,M-1,0).getDate(), skStart={};
-  SEASONS.ko.forEach(k=>{ if(k[8]&&k[0]===M) skStart[k[1]]=k[8]; });
-  for(let n=0;n<cells;n++){ const d=n-off+1, inm=d>=1&&d<=nd, day=inm?d:d<1?pd+d:d-nd, dow=n%7, c=document.createElement('div'), key=`${Y}-${String(M).padStart(2,'0')}-${String(d).padStart(2,'0')}`, hn=inm&&hol[M+'-'+d];
-    c.className='d'+(inm?'':' out')+(isNow&&d===now.getDate()?' today':''); const col=inm&&(dow===0||hn)?'#b3261b':inm&&dow===6?'#1d4e89':'';
-    c.innerHTML=`<b${col?` style="color:${col}"`:''}>${day}</b>${inm&&skStart[d]?`<small lang="ja">${skStart[d]}</small>`:hn?`<small lang="ja" title="${hn}">${wide?hn:'祝'}</small>`:''}`;
-    if(inm&&(skStart[d]||hn)){ c.classList.add('sp'); c.tabIndex=0; c.setAttribute('role','button'); c.setAttribute('aria-label',[skStart[d],hn].filter(Boolean).join(' · '));
-      const go=()=>openSpecial(skStart[d],hn,Y,M,d); c.onclick=go; c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; }
-    if(inm&&rd.has(key)){ c.appendChild(stampCanvas(' ',{size:wide?46:34,seed:d*17+M,single:1,lw:wide?.075:.065})); c.title=tr('Révision faite','Reviewed'); }
-    g.appendChild(c); }
-  const cal=v.querySelector('.rcal'); CAL_DD(M).forEach(([id,col],i)=>{ if(!DCH[id]) return; const c=document.createElement('canvas'); c.className='rc-dd'; c.setAttribute('aria-hidden','true');
-    c.style.cssText=[wide?'left:36%;top:30px;transform:rotate(14deg)':'left:-16px;top:-22px;transform:rotate(-18deg)','right:22px;bottom:14px;transform:rotate(-12deg)','left:44%;top:-30px'][i]; cal.appendChild(c);
-    textCanvas(c,DCH[id],{seed:31+i*26+M,writer:makeWriter(rng(31+i*26+M),'hurry','brush',{weight:.8}),size:[wide?64:46,wide?52:42,wide?62:48][i],surface:'washi',transparent:true,color:col,pad:0.05}); c.style.width=''; });
-  v.querySelector('#ckprev').onclick=()=>{ CKM=M===1?[Y-1,12]:[Y,M-1]; renderCarnet(); };
-  v.querySelector('#cknext').onclick=()=>{ if(!isNow){ CKM=M===12?[Y+1,1]:[Y,M+1]; renderCarnet(); } };
-  // a micro-season opens on click: its reading, its kanji and what it describes
-  v.querySelectorAll('.kor').forEach(row=>{ const tog=e=>{ if(e.target.closest('.kx')) return; const open=row.querySelector('.kx'); v.querySelectorAll('.kor .kx').forEach(x=>{ x.parentNode.setAttribute('aria-expanded','false'); x.remove(); }); if(open) return;
-      const k=SEASONS.ko[+row.dataset.ko]; row.setAttribute('aria-expanded','true'); row.insertAdjacentHTML('beforeend',`<div class="kx"><div class="rd" lang="ja">${k[3]}<span>${roma(k[3])}</span></div>${kanjiChips(k[2])}<p>${esc(L?k[7]:k[6])}</p></div>`); };
-    row.onclick=tog; row.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(e); } }; });
-  // dishes in season: written with the brush, each opens its card
-  const sh=v.querySelector('.shun'), sw=((SEASONS.shun[M]||SEASONS.shun[String(M)])||[]).slice(0,wide?6:4); sh.parentNode.hidden=!sw.length;
-  sw.forEach((w,i)=>{ const b=document.createElement('button'); b.setAttribute('aria-label',w); sh.appendChild(b); const c=document.createElement('canvas'); b.appendChild(c);
-    textCanvas(c,w,{seed:900+i*13+M,writer:makeWriter(rng(900+i*13+M),'hurry','brush',{weight:.9}),size:wide?30:26,surface:'washi',transparent:true,pad:0.05}); c.style.width='';
-    b.insertAdjacentHTML('beforeend',`<span class="r" lang="ja">${esc(WMAP[w][1])}</span><span class="m">${esc(WMAP[w][2])}</span>`); b.onclick=()=>openWord(w); });
-  // the year: a dot per day, red when there was a review; a month opens on the calendar
-  const yr=v.querySelector('.year'); for(let m=1;m<=12;m++){ const f=new Date(Y,m-1,1).getDay(), n=new Date(Y,m,0).getDate(); let cs='';
-    for(let i=0;i<f;i++) cs+='<i class="e"></i>'; for(let d=1;d<=n;d++) cs+=`<i${rd.has(`${Y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`)?' class="r"':''}></i>`;
-    const b=document.createElement('button'); b.className='mo'+(Y===now.getFullYear()&&m===now.getMonth()+1?' now':'')+(m===M?' sel':''); b.disabled=Y===now.getFullYear()&&m>now.getMonth()+1; b.style.opacity=b.disabled?.45:'';
-    b.innerHTML=`<b><span>${m}</span><span lang="ja" style="font:inherit;color:inherit">${OLDM[m-1]}</span></b><div class="mg">${cs}</div>`; b.onclick=()=>{ CKM=[Y,m]; renderCarnet(); v.querySelector('.rcal').scrollIntoView({block:'start',behavior:'smooth'}); }; yr.appendChild(b); }
-  // the booklet: two pages of eight shops
-  const pgs=v.querySelector('.book .pgs'), PGN=[['食事 · 酒場',0],['喫茶 · 甘味 · 軽食',8]];
-  PGN.forEach(([hd,o],pi)=>{ const pg=document.createElement('div'); pg.className='pg'; pg.innerHTML=`<header><b lang="ja">${hd}</b><span>${pi+1} / 2</span></header><div class="bx"></div><footer lang="ja">${pi?'二':'一'}</footer>`; pgs.appendChild(pg);
-    SHOPS.slice(o,o+8).forEach((s,i)=>{ if(!TYPES[s[0]]) return; const got=!!(S.stamps||{})[s[0]], pc=Math.round(100*shopPct(s[0])), c=document.createElement('button'); c.className='cell'+(got?' got':'');
-      c.innerHTML=`<div class="ring" lang="ja">${got?'':s[1]}</div><b>${esc(shopLabel(s))}</b><small lang="ja">${TYPES[s[0]].jp}</small><span class="pc">${pc} %</span>`; pg.querySelector('.bx').appendChild(c);
-      if(got){ const r=rng(77+i+pi*9), st=shopStamp(s,wide?78:66); st.style.transform=`translate(calc(-50% + ${((r()-.5)*14).toFixed(1)}px),calc(-50% + ${((r()-.5)*12).toFixed(1)}px))`; c.appendChild(st); }
-      c.onclick=()=>openShop(s[0]); }); });
-  const bk=v.querySelector('.book'); bk.querySelectorAll('.tabs2 button').forEach((b,i)=>b.onclick=()=>{ bk.classList.toggle('p2',i===1); bk.querySelectorAll('.tabs2 button').forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j))); });
-  // milestones: five tiers each, the stamps grow bigger and finer
-  const mi=v.querySelector('.miles'), Z=wide?[46,56,66,78,92]:[36,43,51,60,70], fmt=n=>n.toLocaleString(L?'en':'fr');
-  tracks().forEach(([k,nm,what,cur,th],ti)=>{ const got=th.filter(x=>cur>=x).length, nx=th[got]; const d=document.createElement('div'); d.className='track';
-    d.innerHTML=`<div class="th"><span class="ico2" lang="ja">${k}</span><span class="tx"><b>${nm}</b><small>${tr('palier','tier')} ${got} ${tr('sur','of')} 5 · ${fmt(cur)} ${what}</small></span>${nx?`<span class="nx">${fmt(cur)} / ${fmt(nx)}</span>`:''}</div><div class="tiers"></div>`;
-    const row=d.querySelector('.tiers'); th.forEach((x,i)=>{ const c=document.createElement('div'); c.className='tier'+(i<got?' got':i===got?' next':' later'); const s=Z[i];
-      if(i<got) c.appendChild(stampCanvas(k,{size:s,seed:500+ti*31+i*7,shape:['circle','circle','square','circle','square'][i],single:i===0,lw:[.05,.05,.055,.06,.07][i],weight:1.1+i*.12}));
-      else c.insertAdjacentHTML('beforeend',`<div class="tph" lang="ja" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px;${[2,4].includes(i)?'border-radius:0':''}">${k}</div>`);
-      c.insertAdjacentHTML('beforeend',`<span class="tl">${fmt(x)}</span>${i===got?`<span class="pb"><i style="width:${Math.round(100*cur/x)}%"></i></span>`:''}`); row.appendChild(c); }); mi.appendChild(d); }); }
-addEventListener('resize',()=>{ clearTimeout(renderCarnet._t); renderCarnet._t=setTimeout(()=>{ const v=document.getElementById('v-carnet'); if(v&&v.classList.contains('on')&&CKW!==DESK()) renderCarnet(); },250); });
-// a special day on the calendar: the start of a solar term (with its three micro-seasons) and/or a public holiday
-function openSpecial(sek,hol,Y,M,d){ const L=LANG==='en', B=document.getElementById('dlgbody'), fd=(y,m,dd)=>new Date(y,m-1,dd).toLocaleDateString(L?'en-GB':'fr-FR',{day:'numeric',month:'long'}); document.getElementById('dlgslot').innerHTML='';
-  const parts=[`<p class="dt">${new Date(Y,M-1,d).toLocaleDateString(L?'en-GB':'fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>`];
-  if(hol){ const h=SEASONS.hol[hol]; parts.push(`<span class="pill" lang="ja">祝日 · ${tr('jour férié','public holiday')}</span><h2 lang="ja">${hol}</h2>${h?`<div class="rd"><span lang="ja">${h[0]}</span><b>${roma(h[0])}</b></div><p class="mn">${esc(L?h[2]:h[1])}</p>`:''}${kanjiChips(hol)}${h?`<p>${esc(L?h[4]:h[3])}</p>`:''}`); }
-  if(sek){ const si=SEASONS.sekki.findIndex(x=>x[0]===sek), sk=SEASONS.sekki[si], k0=SEASONS.ko[si*3], nx=SEASONS.ko[(si*3+3)%72], ey=nx[0]<k0[0]?Y+1:Y, end=new Date(ey,nx[0]-1,nx[1]-1);
-    if(hol) parts.push('<hr>');
-    parts.push(`<span class="pill" lang="ja">節気 · ${tr('saison solaire','solar term')} ${si+1}/24</span><h2 lang="ja">${sk[0]}</h2><div class="rd"><span lang="ja">${sk[1]}</span><b>${roma(sk[1])}</b></div><p class="mn">${esc(L?sk[3]:sk[2])}</p>
-      <p class="dt">${tr('Du','From')} ${fd(Y,k0[0],k0[1])} ${tr('au','to')} ${fd(end.getFullYear(),end.getMonth()+1,end.getDate())}</p>${kanjiChips(sk[0])}
-      <p>${tr('L’ancien calendrier découpe l’année en 24 saisons solaires d’environ quinze jours, chacune partagée en trois micro-saisons de cinq jours.','The old calendar splits the year into 24 solar terms of about fifteen days, each shared into three micro-seasons of five days.')}</p>
-      <div class="kos">${[0,1,2].map(j=>{ const k=SEASONS.ko[si*3+j]; return `<div><small>${k[0]}/${k[1]}</small><b lang="ja">${k[2]}</b><span lang="ja">${k[3].replace(/\s+/g,'')} · ${roma(k[3])}</span><i>${esc(L?k[5]:k[4])}</i></div>`; }).join('')}</div>`); }
-  B.innerHTML=`<div class="spd">${parts.join('')}</div>`; if(!dlg.open) dlg.showModal(); dlg.scrollTop=0; }
-// a shop's page: its stamp, the words still to read and those already read, all clickable
-function openShop(k){ const s=SHOPS.find(x=>x[0]===k), t=TYPES[k]; if(!s||!t) return; const ws=shopWords(k), miss=ws.filter(w=>!knownWord(w)), read=ws.filter(knownWord), at=(S.stamps||{})[k], pc=Math.round(100*read.length/Math.max(1,ws.length));
-  const B=document.getElementById('dlgbody'); document.getElementById('dlgslot').innerHTML='';
-  const wb=(w,no)=>`<button class="${no?'no':''}" data-w="${esc(w)}" lang="ja" title="${esc(WMAP[w][2])}">${esc(w)}</button>`;
-  B.innerHTML=`<div class="sd"><div class="sd-top">${at?'':`<div class="ring" lang="ja">${s[1]}</div>`}<div><h2>${esc(shopLabel(s))}</h2><div class="jp" lang="ja">${t.jp}</div><p>${at?tr('Tamponné le ','Stamped on ')+new Date(at).toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',{day:'numeric',month:'long',year:'numeric'}):tr('Tampon à 80 % des mots lus','Stamp at 80 % of the words read')}</p></div></div>
-    <div class="sd-pc"><b>${pc} %</b><span>${read.length} ${tr('mots lus sur','words read out of')} ${ws.length}</span></div>
-    ${miss.length?`<div class="lab2">${tr('À lire encore','Still to read')}</div><div class="sd-w">${miss.map(w=>wb(w,1)).join('')}</div>`:''}
-    ${read.length?`<div class="lab2">${tr('Déjà lus','Already read')}</div><div class="sd-w">${read.map(w=>wb(w)).join('')}</div>`:''}
-    <div class="drow">${miss.length?`<button class="btn k" id="sdrev">${tr('Réviser les','Review the')} ${miss.length} ${tr('restants','remaining')}</button>`:''}<button class="btn r" id="sdmenu">${tr('Lire un menu de ce type','Read a menu of this kind')}</button></div></div>`;
-  if(at) B.querySelector('.sd-top').prepend(shopStamp(s,104));
-  B.querySelectorAll('.sd-w button').forEach(b=>b.onclick=()=>openWord(b.dataset.w));
-  const rv=B.querySelector('#sdrev'); if(rv) rv.onclick=()=>{ miss.forEach(w=>addReview(firstId(w))); dlg.close(); toast(tr(`${miss.length} mots ajoutés aux révisions`,`${miss.length} words added to the reviews`)); location.hash='revisions'; };
-  B.querySelector('#sdmenu').onclick=()=>{ dlg.close(); location.hash='menu'; setTimeout(()=>{ const mt=document.getElementById('mtype'); if(mt){ mt.value=k; genMenu(); } },60); };
-  if(!dlg.open) dlg.showModal(); dlg.scrollTop=0; }
-document.getElementById('stampbtn').onclick=()=>{ if(dlg.open) dlg.close(); location.hash='carnet'; };
-document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslot').innerHTML=''; const rd=reviewDays(); let rr=0, rs=0; Object.values(S.days||{}).forEach(v=>{ rr+=v[0]; rs+=v[1]; });
-  const nw=WORDS.filter(w=>knownWord(w[0])).length, nst=Object.keys(S.stamps||{}).length, nfav=Object.values(S.favorites||{}).filter(f=>f.on).length;
-  const row=(ico,t,sub,id,tag='button',chev='→')=>`<${tag} class="row2"${id?` id="${id}"`:''}><span class="ico" lang="ja">${ico}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${chev?`<span class="chev" aria-hidden="true">${chev}</span>`:''}</${tag}>`;
-  const sw=(ico,t,sub,id,on)=>`<label class="row2"><span class="ico" lang="ja">${ico}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" class="swi" id="${id}"${on?' checked':''}></label>`;
-  document.getElementById('dlgbody').innerHTML=`<div class="ipan">
-  <div class="card2"><div class="stats3"><div><b>${rd.size}<small>${tr('j','d')}</small></b><span><em lang="ja">日</em>${tr('révisés','reviewed')}</span></div><div><b>${nw}</b><span><em lang="ja">語</em>${tr('mots','words')}</span></div><div><b>${rs?Math.round(100*rr/rs):'–'}${rs?'<small>%</small>':''}</b><span><em lang="ja">正</em>${tr('justes','right')}</span></div></div>
-   <button class="row2" id="icarnet"><span class="mini"></span><span class="tx"><b>${tr('Carnet de tampons','Stamp book')}</b><small>${nst} ${nst>1?tr('boutiques','shops'):tr('boutique','shop')} · ${rd.size} ${rd.size>1?tr('jours','days'):tr('jour','day')}</small></span><span class="chev" aria-hidden="true">→</span></button>
-   ${row('星',tr('Mes favoris','Saved words'),nfav?`${nfav} ${nfav>1?tr('mots','words'):tr('mot','word')}`:'','settings-favorites')}</div>
-  <div class="lab2">${tr('Sauvegarde','Backup')}</div>
-  <div class="card2"><div id="synchost"></div>
-   <details class="xfer"><summary class="row2"><span class="ico" lang="ja">移</span><span class="tx"><b>${tr('Transférer par code','Transfer with a code')}</b><small>${tr('sans compte','no account needed')}</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="moreb">
-   <p style="margin:0">${tr('Sans compte, la progression reste dans ce navigateur. Pour la passer à un autre appareil, copiez le code ici et collez-le là-bas.','Without an account progress stays in this browser. To move it to another device, copy the code here and paste it there.')}</p>
-   <div class="row"><button class="btn k" id="pcopy">${tr('Copier le code','Copy the code')}</button><button class="btn" id="pdl"${document.querySelector('link[rel=manifest]')?'':' hidden'}>${tr('Télécharger','Download')}</button></div>
-   <textarea class="field" id="pcode" rows="3" readonly hidden style="width:100%;font-family:var(--f-mono);font-size:14px"></textarea>
-   <textarea class="field" id="ppaste" rows="3" placeholder="${tr('Collez un code ici…','Paste a code here…')}" style="width:100%;font-family:var(--f-mono);font-size:14px"></textarea>
-   <div class="row"><button class="btn" id="pimp">${tr('Importer','Import')}</button><label class="btn ghost" style="cursor:pointer">${tr('ou un fichier…','or a file…')}<input type="file" id="pfile" accept=".json,.txt,application/json" hidden></label></div>
-   <p class="hint" id="pmsg" style="margin:0;padding:0" aria-live="polite"></p></div></details></div>
-  <div class="lab2">${tr('Application','App')}</div>
-  <div class="card2"><div id="insthost"></div>${row('案',tr('Rejouer le tutoriel','Replay the tutorial'),'','otour')}</div>
-  <div class="lab2">${tr('Réglages','Settings')}</div>
-  <div class="card2">${sw('鈴',tr('Sons','Sounds'),'','sndcb',SOUND_ON())}
-   <div class="vol"><span lang="ja" aria-hidden="true">音</span><input type="range" id="volr" min="0" max="1" step="0.05" value="${VOL()}" aria-label="${tr('Volume','Volume')}"><span id="volv">${Math.round(VOL()*100)}</span></div>
-   ${sw('絵',tr('Dessins à l’encre','Ink drawings'),tr('pendant la veille de l’écran','while the screen rests'),'drawcb',DRAW_ON())}
-   ${'vibrate' in navigator?sw('振',tr('Vibrations','Vibrations'),tr('bonne et mauvaise réponse','right and wrong answers'),'vibcb',VIB_ON()):''}<div id="remhost"></div></div>
-  <div class="foot"><div class="who"><b>MENYOMI</b><span class="jp" lang="ja">めん読み</span><span>${tr('Fait par','Made by')} <u>${tr('Charles « istallri »','Charles “istallri”')}</u></span></div>
-   <details><summary>${tr('Crédits','Credits')}</summary><ul>
-   <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
-   <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version __BUILD__</span></div></div>`;
-  const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
-    if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
-  B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
-  B.querySelector('#settings-favorites').onclick=()=>{dlg.close();vTab='favorites';location.hash='vocab';renderVocab();}; bindProgress(B); renderInstall(B.querySelector('#insthost')); renderReminder(B.querySelector('#remhost'));
-  { const vr=B.querySelector('#volr'); vr.oninput=()=>{ lsSet('menyomi.vol',vr.value); B.querySelector('#volv').textContent=Math.round(vr.value*100); }; vr.onchange=()=>playFx(true); }
-  B.querySelector('#drawcb').onchange=e=>lsSet('menyomi.dessins',e.target.checked?'1':'0');
-  B.querySelector('#sndcb').onchange=e=>{ lsSet('menyomi.snd',e.target.checked?'1':'0'); if(e.target.checked) playFx(true); };
-  { const vb=B.querySelector('#vibcb'); if(vb) vb.onchange=e=>{ lsSet('menyomi.vib',e.target.checked?'1':'0'); if(e.target.checked) try{ navigator.vibrate(18); }catch(err){} }; }
-  { const h=B.querySelector('#synchost'); renderSync(h); const un=SYNC.sub(()=>renderSync(h)); dlg.addEventListener('close',un,{once:true}); } B.querySelector('#otour').onclick=()=>{ dlg.close(); openTour(); }; dlg.showModal(); };
-
-// ---------- first-run tour: write a kanji, learn the word it belongs to, find it on a menu
+__CARNET__// ---------- first-run tour: write a kanji, learn the word it belongs to, find it on a menu
 const ONB={ch:'牛', word:'牛丼', others:['親子丼','カツ丼','天丼']};
 function onbSeen(){ try{ return localStorage.getItem('menyomi.onb')==='1'; }catch(e){ return true; } }
 function onbDone(){ try{ localStorage.setItem('menyomi.onb','1'); }catch(e){} document.getElementById('onb').classList.remove('on'); document.body.style.overflow=''; document.body.classList.remove('touring'); if(onbPad&&onbPad.ro) onbPad.ro.disconnect(); onbPad=null; }
@@ -3225,123 +2771,9 @@ function renderInstall(host){ if(STANDALONE()){ host.innerHTML=''; return; } con
   else inner=`<div class="row2" style="cursor:auto">${I}<span class="tx"><b>${T}</b><small>${ios?tr('Safari : Partager ⎋ puis « Sur l’écran d’accueil »','Safari: Share ⎋ then “Add to Home Screen”'):tr('Menu ⋮ du navigateur puis « Installer l’application »','Browser menu ⋮ then “Install app”')}</small></span></div>`;
   host.innerHTML=inner;
   const b=host.querySelector('#instbtn'); if(b) b.onclick=async()=>{ const e=INSTALL; if(!e) return; INSTALL=null; try{ e.prompt(); await e.userChoice; }catch(err){} renderInstall(host); }; }
-// idle: after a minute with no input everything but the seal fades away, leaving the paper and the moving shadow; any input brings it back in 0.7 s.
-// The tap or key that wakes the page does nothing else, so a sleeping screen can't be answered by accident.
-(()=>{ const OUT=2600, IN=700; let last=Date.now(), idle=false, at=0, swallow=false;
-  const els=()=>[...document.querySelectorAll('.wrap>*:not(.top),.top>*:not(#logo),#onb,#dlg,.toast')];
-  const sleep=()=>{ idle=true; at=Date.now(); document.documentElement.classList.add('idle'); dispatchEvent(new Event('menyomi:idle'));
-    els().forEach(e=>{ e.getAnimations().forEach(a=>{ if(a.id==='idlein') a.cancel(); }); const from=getComputedStyle(e).opacity; e.animate([{opacity:from},{opacity:0}],{duration:OUT,easing:'ease-in-out',fill:'forwards',id:'idle'}); }); };
-  const wake=ms=>{ idle=false; document.documentElement.classList.remove('idle'); dispatchEvent(new Event('menyomi:wake'));
-    els().forEach(e=>{ const a=e.getAnimations().find(a=>a.id==='idle'); if(!a) return; const from=getComputedStyle(e).opacity; a.cancel(); const to=getComputedStyle(e).opacity; if(ms) e.animate([{opacity:from},{opacity:to}],{duration:ms,easing:'ease-out',id:'idlein'}); }); };
-  const act=e=>{ last=Date.now(); if(!idle) return; const deep=Date.now()-at>800; wake(IN);
-    if(deep&&(e.type==='pointerdown'||e.type==='keydown')){ swallow=e.type==='pointerdown'; e.preventDefault(); e.stopPropagation(); } };
-  ['pointermove','pointerdown','keydown','wheel','touchstart','input'].forEach(t=>addEventListener(t,act,{capture:true,passive:t!=='pointerdown'&&t!=='keydown'}));
-  addEventListener('click',e=>{ if(swallow){ swallow=false; e.preventDefault(); e.stopPropagation(); } },true);
-  addEventListener('pointerup',()=>setTimeout(()=>{ swallow=false; },350),true);
-  document.addEventListener('visibilitychange',()=>{ last=Date.now(); if(!document.hidden&&idle) wake(0); });
-  setInterval(()=>{ if(!idle&&!document.hidden&&Date.now()-last>(window.IDLE_MS||60e3)) sleep(); },1000); })();
-// Traced drawing -> pen samples for our brush (same sample format as simulate(): {x,y,p,v,t}).
-// strokes: [[x,y,halfWidth],...] in drawing pixels. Timing: lognormal pieces like the kanji writer,
-// a damped spring pen, real hand speeds (about 6 to 9 cm/s on an A4 sheet).
-function planDrawing(strokes, R, seed, o={}){
-  const r=rng(seed), px=o.pxPerCm||66, base=(o.cmps||7.5)*px;
-  const moves=[]; let t=0.4, prev=null;
-  const rs=(s,step)=>{ const out=[s[0]]; let acc=0; for(let i=1;i<s.length;i++){ const a=s[i-1], b=s[i], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(!d) continue;
-      let u=step-acc; while(u<=d){ const f=u/d; out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]); u+=step; } acc=(acc+d)%step; }
-    const L=s[s.length-1]; if(Math.hypot(L[0]-out[out.length-1][0],L[1]-out[out.length-1][1])>0.3) out.push(L); return out; };
-  for(const s0 of strokes){
-    let s=rs(s0,1.5); if(s.length<2) s=[s0[0],s0[s0.length-1]];
-    // the skeleton stops a half width short of each end: give the brush its landing and its lift (harai)
-    const ext=(a,b,len,k)=>{ const dx=a[0]-b[0], dy=a[1]-b[1], l=Math.hypot(dx,dy)||1, n=Math.max(1,Math.round(len/1.5)), q=[];
-      for(let i=1;i<=n;i++){ const f=i/n; q.push([a[0]+dx/l*len*f, a[1]+dy/l*len*f, a[2]*(1-f*(1-k))]); } return q; };
-    const e=s[s.length-1], eb=s[Math.max(0,s.length-4)], h=s[0], hb=s[Math.min(s.length-1,3)];
-    s=[...ext(h,hb,h[2]*0.7,0.55).reverse(), ...s, ...ext(e,eb,e[2]*1.3,0.12)];
-    const cum=[0]; for(let i=1;i<s.length;i++) cum.push(cum[i-1]+Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]));
-    const L=cum[cum.length-1];
-    if(prev){ const d=Math.hypot(s[0][0]-prev[0],s[0][1]-prev[1]); const dur=0.12+d/(base*3.2)+(r()<0.12?0.25+r()*0.35:0); // a look at the model now and then
-      moves.push({up:true,a:prev,b:s[0],t0:t,dur}); t+=dur; }
-    // cut at corners and every ~2 cm so speed follows the shape
-    const cuts=[0]; let last=0; for(let k=4;k<s.length-4;k++){ const a=[s[k][0]-s[k-4][0],s[k][1]-s[k-4][1]], b=[s[k+4][0]-s[k][0],s[k+4][1]-s[k][1]];
-      const an=Math.acos(clamp((a[0]*b[0]+a[1]*b[1])/((Math.hypot(...a)*Math.hypot(...b))||1),-1,1)); if((an>0.9&&cum[k]-cum[last]>6)||cum[k]-cum[last]>px*2){ cuts.push(k); last=k; k+=3; } }
-    cuts.push(s.length-1);
-    const rm=s.reduce((m,q)=>m+q[2],0)/s.length, v=base*(0.85+r()*0.3)*(1.25-0.35*Math.min(1,rm/5));
-    const segs=[]; let st=t; for(let j=0;j<cuts.length-1;j++){ const l=cum[cuts[j+1]]-cum[cuts[j]]; const dur=0.05+l/v; if(j) st=segs[j-1].start+segs[j-1].dur*0.62; segs.push({L:l,start:st,dur}); }
-    const end=segs.length?segs[segs.length-1].start+segs[segs.length-1].dur:t+0.05;
-    moves.push({up:false,s,cum,L,segs,t0:t,dur:end-t}); t=end+0.03+r()*0.05; prev=s[s.length-1];
-  }
-  const T=t+0.1, dt=0.001, w0=2*Math.PI*(o.stiff||24), k=w0*w0, c=2*0.85*w0, samples=[], bounds=[];
-  let x=moves[0].s[0][0], y=moves[0].s[0][1], vx=0, vy=0, mi=0;
-  const at=(m,a)=>{ let j=1; while(j<m.cum.length-1&&m.cum[j]<a) j++; const a0=m.cum[j-1], b0=m.cum[j], f=b0>a0?(a-a0)/(b0-a0):0, p=m.s[j-1], q=m.s[j]; return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]; };
-  for(let tt=0,step=0;tt<T;tt+=dt,step++){
-    while(mi<moves.length-1&&tt>moves[mi].t0+moves[mi].dur) mi++;
-    const m=moves[mi]; let tx,ty,p=0;
-    if(tt<m.t0){ tx=x; ty=y; }
-    else if(m.up){ const e=lognCDF(clamp((tt-m.t0)/m.dur,0,1)); tx=m.a[0]+(m.b[0]-m.a[0])*e; ty=m.a[1]+(m.b[1]-m.a[1])*e; }
-    else { let a=0; for(const sg of m.segs) a+=sg.L*lognCDF((tt-sg.start)/sg.dur); a=Math.min(a,m.L); const q=at(m,a); tx=q[0]; ty=q[1]; p=2*q[2]/R*(o.wk||1); }
-    const ax=k*(tx-x)-c*vx, ay=k*(ty-y)-c*vy; vx+=ax*dt; vy+=ay*dt; x+=vx*dt; y+=vy*dt;
-    if(step%2===0) samples.push({x:m.up||tt<m.t0?x:tx*0.6+x*0.4,y:m.up||tt<m.t0?y:ty*0.6+y*0.4,p,t:tt,v:Math.hypot(vx,vy)});
-  }
-  return {samples,dur:T};
-}
-// idle drawing: once the page has faded, today's ink drawing (Istallri's own) traces itself at a real hand's pace straight on the page,
-// under the window shadow. Our brush plays the gesture; the paper shows the drawing's real ink, revealed along the brush path.
-// One drawing a day, loaded only when needed; it pauses when the page wakes and carries on at the next fade. Off switch in i.
-const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu','yokai','oni'];
-const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
-(()=>{ let P=null, box=null, loading=false;
-  // a shuffled deck per cycle of N days: random order, and no drawing comes back before every other one has been shown.
-  // Each deck is chained to the one shown before it (from a fixed start cycle), so the end of one deck never opens the next.
-  const deck=c=>{ const a=DESSINS.slice(), r=rng(c*7919+13); for(let k=a.length-1;k>0;k--){ const m=Math.floor(r()*(k+1)); [a[k],a[m]]=[a[m],a[k]]; } return a; };
-  const today=()=>{ const n=new Date(), d=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5), N=DESSINS.length, K=Math.floor(N/2), c=Math.floor(d/N);
-    let a=deck(Math.min(c,1200));
-    for(let cc=1201;cc<=c;cc++){ const tail=a.slice(N-K); a=deck(cc); for(let k=0;k<K;k++) if(tail.includes(a[k])) for(let m=K;m<N;m++) if(!tail.includes(a[m])){ [a[k],a[m]]=[a[m],a[k]]; break; } }
-    return a[d%N]; };
-  const sheet=()=>{ if(box) return box; box=document.createElement('div'); box.id='idraw'; box.setAttribute('aria-hidden','true'); box.innerHTML='<canvas></canvas>'; document.body.appendChild(box); return box; };
-  const fitBox=d=>{ const k=Math.min(Math.min(innerWidth*.9,820)/d.w,Math.min(innerHeight*.8,820)/d.h); box.style.width=Math.round(d.w*k)+'px'; box.style.height=Math.round(d.h*k)+'px'; };
-  async function load(id){ const [d,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
-    d.id=id; const W=d.w, H=d.h, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
-    const T=mk(), tx=T.getContext('2d'); tx.drawImage(im,0,0,W,H); const D=tx.getImageData(0,0,W,H), q=D.data; for(let k=0;k<q.length;k+=4){ const a=q[k]; q[k]=27; q[k+1]=23; q[k+2]=20; q[k+3]=a; } tx.putImageData(D,0,0);
-    const R=9, r=rng(d.seed), sim=planDrawing(d.strokes,R,d.seed,{wk:d.wk});
-    const M=mk(), mx=M.getContext('2d'); mx.lineCap=mx.lineJoin='round';
-    const layer=mk(), prev=mk(), tool=new Tool(layer.getContext('2d'),'brush',R,r,{dry:0.2,smooth:0.5});
-    const items=[]; let t=sim.dur+0.6;
-    (d.wash||[]).forEach((g,gi)=>{ const path=new Path2D(); g.polys.forEach(pl=>{ pl.forEach((p,i)=>i?path.lineTo(p[0],p[1]):path.moveTo(p[0],p[1])); path.closePath(); }); if(gi) t+=0.5;
-      g.rows.forEach(w=>{ const len=Math.hypot(w[2]-w[0],w[3]-w[1]), dur=0.1+len/1500; items.push({g,path,w,len,t0:t,dur}); t+=dur+0.05; }); });
-    return {d,T,M,mx,mid:mk(),layer,prev,tool,sim,items,end:Math.max(sim.dur,t),R,tt:0,i:0,wi:0,wets:[],spts:[],down:false,lastP:null,done:false}; }
-  // the drawing's frame of reference: pen samples from the traced skeleton (planDrawing), mask grows along them, wash rows grow inside their outline
-  function step(P,dt,now){ const {d,sim,mx,R}=P; P.tt+=dt; let j=P.i; while(j<sim.samples.length&&sim.samples[j].t<=P.tt) j++;
-    for(let k=P.i;k<j;k++){ const q=sim.samples[k];
-      if(q.p>0.035){ const w=q.p*R/d.wk*1.25+7; mx.lineWidth=w; mx.beginPath(); if(P.lastP){ mx.moveTo(P.lastP.x,P.lastP.y); mx.lineTo(q.x,q.y); mx.stroke(); } else { mx.arc(q.x,q.y,w/2,0,7); mx.fill(); } P.lastP=q; P.spts.push([q.x,q.y,now-(P.tt-q.t)*1000]); } else P.lastP=null;
-      play(P.tool,sim.samples,k,k+1); if(P.down&&!P.tool.down) wet(P,now); P.down=P.tool.down; }
-    P.i=j;
-    for(let k=P.wi;k<P.items.length;k++){ const it=P.items[k]; if(P.tt<it.t0) break; const u=Math.min(1,(P.tt-it.t0)/it.dur), f=u>=1?1:lognCDF(u), w=it.w;
-      mx.save(); mx.clip(it.path,'evenodd'); mx.lineWidth=it.g.R*2.6; mx.beginPath(); mx.moveTo(w[0],w[1]); mx.lineTo(w[0]+(w[2]-w[0])*f,w[1]+(w[3]-w[1])*f); mx.stroke(); mx.restore(); if(u>=1) P.wi=k+1; }
-    if(P.i>=sim.samples.length&&P.tt>=P.end){ P.tool.end(); if(P.down) wet(P,now); P.down=false; P.done=true; } }
-  function wet(P,now){ const s=P.spts; P.spts=[]; if(s.length<2) return; const {d,R,layer,prev}=P; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of s){ x0=Math.min(x0,q[0]); y0=Math.min(y0,q[1]); x1=Math.max(x1,q[0]); y1=Math.max(y1,q[1]); }
-    const m=R*3; x0=Math.max(0,Math.floor(x0-m)&~1); y0=Math.max(0,Math.floor(y0-m)&~1); x1=Math.min(d.w,Math.ceil(x1+m)); y1=Math.min(d.h,Math.ceil(y1+m)); if(x1<=x0||y1<=y0) return;
-    const c=document.createElement('canvas'); c.width=x1-x0; c.height=y1-y0; const x=c.getContext('2d'); x.drawImage(layer,-x0,-y0); x.globalCompositeOperation='destination-out'; x.drawImage(prev,-x0,-y0);
-    prev.getContext('2d').drawImage(layer,0,0); const w=Ambience.wetInk(c,{pts:s.map(q=>[q[0]-x0,q[1]-y0,q[2]]),R:R*1.4,css:box.clientWidth||400}); if(w){ w.x+=x0; w.y+=y0; P.wets.push(w); } }
-  function show(P,now){ const cv=box.firstChild, ctx=cv.getContext('2d'), {d}=P; if(cv.width!==d.w){ cv.width=d.w; cv.height=d.h; }
-    ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,d.w,d.h); let live=false; P.wets.forEach(w=>{ if(!w.settled&&w.update(now)) live=true; });
-    if(P.wets.length){ ctx.save(); ctx.globalCompositeOperation='multiply'; P.wets.forEach(w=>ctx.drawImage(w.halo,w.x,w.y,w.w,w.h)); ctx.restore(); }
-    const t=P.mid.getContext('2d'); t.globalCompositeOperation='source-over'; t.clearRect(0,0,d.w,d.h); t.drawImage(P.M,0,0); t.globalCompositeOperation='source-in'; t.drawImage(P.T,0,0); t.fillStyle='#1b1714'; t.fillRect(0,0,d.w,d.h);
-    t.globalCompositeOperation='destination-out'; t.globalAlpha=0.1; t.fillStyle=t.createPattern(grain(),'repeat'); t.fillRect(0,0,d.w,d.h); t.globalAlpha=1;
-    ctx.drawImage(P.mid,0,0); return live; }
-  let run=0;
-  const go=()=>{ const me=++run; let last=null; const f=now=>{ if(me!==run||!P) return; const dt=last==null?0:Math.min(0.1,(now-last)/1000); last=now;
-      if(!P.done) step(P,dt,now); const live=show(P,now); if(!P.done||live) requestAnimationFrame(f); else rest(); }; requestAnimationFrame(f); };
-  // the phone would lock its screen before the drawing gets a chance: keep it awake while the app is in use, and let it sleep
-  // half a minute after today's drawing is finished on the resting screen (or right away when drawings are off)
-  let lock=null, restT=0; const awake=()=>{ clearTimeout(restT); if(lock||!DRAW_ON()||document.hidden||!navigator.wakeLock) return; lock={}; navigator.wakeLock.request('screen').then(l=>{ lock=l; l.addEventListener('release',()=>{ if(lock===l) lock=null; }); }).catch(()=>{ lock=null; }); };
-  const rest=()=>{ clearTimeout(restT); restT=setTimeout(()=>{ if(lock&&lock.release) lock.release().catch(()=>{}); lock=null; },30e3); };
-  ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,awake,{capture:true,passive:true})); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) awake(); }); awake();
-  addEventListener('change',e=>{ if(e.target&&e.target.id==='drawcb'){ if(e.target.checked) awake(); else if(lock&&lock.release){ lock.release().catch(()=>{}); lock=null; } } });
-  addEventListener('menyomi:idle',async()=>{ if(!DRAW_ON()||loading) return; const id=today();
-    if(!P||P.d.id!==id){ loading=true; try{ P=await load(id); }catch(e){ P=null; } loading=false; if(!P){ rest(); return; } if(!document.documentElement.classList.contains('idle')) return; }
-    sheet(); fitBox(P.d); show(P,performance.now()); setTimeout(()=>{ if(!document.documentElement.classList.contains('idle')) return; box.classList.add('on'); go(); },1800); });
-  addEventListener('menyomi:wake',()=>{ run++; awake(); if(box) box.classList.remove('on'); });
-  addEventListener('resize',()=>{ if(box&&P) fitBox(P.d); }); })();
-// installed before the manifest asked for fullscreen: the system bars keep the install-time colour, so go fullscreen on the first tap
+__REST__
+
+__IDLE_SCREEN__// installed before the manifest asked for fullscreen: the system bars keep the install-time colour, so go fullscreen on the first tap
 if(matchMedia('(display-mode: standalone)').matches && document.documentElement.requestFullscreen && matchMedia('(pointer: coarse)').matches){
   addEventListener('click',()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); },true); }
 if('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')){

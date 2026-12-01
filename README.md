@@ -7,6 +7,9 @@ Site : https://qw620istallri-png.github.io/MenYomi/
 - `index.html` : l'application complète (données incluses, fonctionne hors ligne une fois installée).
 - `src/template.html` : interface et moteur d’écriture. `progress.js` : validation,
   fusion et transaction de progression. `learning.js` : favoris et bilan quotidien.
+- `src/scheduler.js` : planificateur FSRS et journée d’étude à 4 h locales.
+  `menus.js` : génération des menus ; `carnet.js` : carnet et réglages.
+  `rest.js` : politique de veille et verrou d’écran ; `idle-screen.js` : rendu des dessins au repos.
 - `src/data.json` et `src/kanji.json` : données de tracés, dictionnaire et explications
   conservées depuis l’application livrée. `menudata.py` reste la source du vocabulaire.
 
@@ -84,3 +87,20 @@ découverte du mot, puis reconnaissance sur menu. La version texte propose un
 exercice alternatif en japonais imprimé aux contenus dessinés sur canvas.
 
 Tracés : KanjiVG © Ulrich Apel, CC BY-SA 3.0. Sens et lectures : KANJIDIC2 (EDRDG), CC BY-SA 4.0.
+
+## Fiabilité et réglages de la veille
+
+Les totaux conservent les anciennes statistiques comme base, puis fusionnent des
+compteurs par session (incréments et annulations séparés). Deux appareils ne perdent
+plus leurs incréments concurrents ; rejouer une synchronisation ne les duplique pas.
+Les journées annulées ont un marqueur horodaté pour résister aux anciennes copies.
+
+La veille visuelle se règle dans **i** : désactivée, une minute ou trois minutes.
+Elle attend pendant une saisie, le tutoriel ou une fiche ouverte. Les dessins
+respectent la réduction des animations du système et adaptent leurs buffers au
+format affiché (densité plafonnée à 2). Leur cache dépend du contenu des fichiers.
+
+Une lecture tolérée mais privée de sa voyelle longue affiche une correction et
+suggère « Difficile » ; elle ne déclenche pas l’avance automatique d’une réponse
+parfaite. Les sens de kanji utiles au restaurant passent en premier ; le glossaire
+original reste disponible dans la fiche détaillée.

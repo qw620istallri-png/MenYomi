@@ -69,3 +69,32 @@ test('FSRS memory state survives validation',()=>{
   const result=P.validate({cards:{'r:焼鳥':card(1,{s:3.7,d:5.2,lr:1})}},ids,words);
   assert.equal(result.cards['r:焼鳥'].s,3.7);assert.equal(result.cards['r:焼鳥'].d,5.2);assert.equal(result.cards['r:焼鳥'].lr,1);
 });
+
+
+test('concurrent counters add work, deduplicate sync and retain undo',()=>{
+  const legacy={...P.fresh(),nrev:100,firsts:10},a=P.validate(legacy,ids,words),b=P.validate(legacy,ids,words);
+  P.bump(a,'phone','reviews');P.bump(b,'desktop','reviews');P.bump(a,'phone','firsts');P.bump(b,'desktop','firsts');
+  const m=P.merge(a,b,day);assert.equal(m.nrev,102);assert.equal(m.firsts,12);
+  assert.deepEqual(P.merge(m,m,day),m);assert.deepEqual(P.merge(b,a,day).totals,m.totals);
+  const stale=structuredClone(m);P.bump(m,'phone','undone');assert.equal(P.merge(m,stale,day).nrev,101);
+  assert.equal(P.validate(m,ids,words).nrev,101);
+});
+test('an undone only review removes the day even after an old snapshot merges',()=>{
+  const a=P.fresh(),d='2026-12-01';a.rdays=[d];a.rdaysAt={[d]:10};a.days[d]=[1,1];a.activity[d]={'r:焼鳥':{ok:true,at:10}};
+  const b=structuredClone(a);b.rdaysRemoved={[d]:11};b.activityRemoved[d]={'r:焼鳥':11};b.days[d]=[0,0];b.activity[d]={};b.rdays=P.reviewDays(b);
+  const m=P.merge(a,b,day);assert.deepEqual(m.rdays,[]);
+  m.rdaysAt[d]=12;m.days[d]=[1,1];assert.deepEqual(P.reviewDays(m),[d]);
+});
+test('counter validation rejects malformed components',()=>{
+  for(const d of [{reviews:1,undone:2,firsts:0},{reviews:-1,undone:0,firsts:0},{reviews:1.5,undone:0,firsts:0}])assert.equal(P.validate({...P.fresh(),totals:{baseReviews:0,baseFirsts:0,devices:{phone:d}}},ids,words),null);
+});
+test('the actual undo handler reverses totals and days without erasing another card',()=>{
+  const fs=require('node:fs'),vm=require('node:vm'),source=fs.readFileSync('src/template.html','utf8');
+  const d='2026-12-01',before=P.validate({...P.fresh(),day:d},ids,words),s=structuredClone(before);
+  s.cards['r:焼鳥']=card(10);s.cards['r:ライス']=card(11);s.todayIds=['r:焼鳥','r:ライス'];s.newToday=2;
+  s.activity[d]={'r:焼鳥':{ok:true,at:10},'r:ライス':{ok:true,at:11}};s.days[d]=[2,2];s.rdays=[d];s.rdaysAt[d]=11;
+  P.bump(s,'phone','reviews');P.bump(s,'phone','reviews');
+  const c={S:s,Progress:P,COUNTER_DEVICE:'phone',LAST_GRADE:{id:'r:焼鳥',state:before,session:null,counted:true},cancelAuto(){},dayKey:day,today:()=>d,copySession:x=>x,store:{set(){}},SKEY:'test',showCard(){},toast(){},tr:f=>f};
+  vm.createContext(c);const a=source.indexOf('function undoGrade(){'),b=source.indexOf('// meaning and recall cards',a);vm.runInContext(source.slice(a,b)+'undoGrade();',c);
+  assert.equal(c.S.nrev,1);assert.equal(c.S.activity[d]['r:焼鳥'],undefined);assert.ok(c.S.activity[d]['r:ライス']);assert.deepEqual(Array.from(c.S.days[d]),[1,1]);assert.deepEqual(Array.from(P.reviewDays(c.S)),[d]);
+});

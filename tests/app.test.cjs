@@ -19,3 +19,13 @@ test('service worker activation preserves other apps and notification state',asy
   vm.runInNewContext(fs.readFileSync('sw.js','utf8'),ctx);
   handlers.activate({waitUntil(p){work=p;}});await work;assert.deepEqual(deleted,['menyomi-older']);
 });
+
+test('drawing cache follows asset content and does not reuse an older drawing',async()=>{
+  const crypto=require('node:crypto'),path=require('node:path'),hash=crypto.createHash('sha256');
+  for(const name of fs.readdirSync('dessins').filter(n=>/\.(json|png)$/.test(n)).sort())hash.update(name).update(fs.readFileSync(path.join('dessins',name)));
+  const version=hash.digest('hex').slice(0,12),sw=fs.readFileSync('sw.js','utf8');assert.ok(sw.includes(`DRAW_CACHE='menyomi-dessins-${version}'`));
+  const handlers={},opened=[];let response,fetches=0;
+  vm.runInNewContext(sw,{self:{addEventListener:(k,fn)=>handlers[k]=fn},URL,location:{origin:'https://example.test'},caches:{open:async name=>{opened.push(name);return{match:async()=>undefined,put:async()=>{}};}},fetch:async()=>{fetches++;return new Response('new drawing');}});
+  handlers.fetch({request:{url:'https://example.test/MenYomi/dessins/chat.png',method:'GET',mode:'cors'},respondWith:p=>response=p});
+  assert.equal(await (await response).text(),'new drawing');assert.equal(fetches,1);assert.deepEqual(opened,[`menyomi-dessins-${version}`]);
+});
