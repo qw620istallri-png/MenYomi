@@ -182,6 +182,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <div class="vol"><span lang="ja" aria-hidden="true">音</span><input type="range" id="volr" min="0" max="1" step="0.05" value="${VOL()}" aria-label="${tr('Volume','Volume')}"><span id="volv">${Math.round(VOL()*100)}</span></div>
    ${'<label class="row2"><span class="ico" lang="ja">休</span><span class="tx"><b>'+tr('Veille visuelle','Rest screen')+'</b><small>'+tr('après une période sans interaction','after inactivity')+'</small></span><select id="idledelay" aria-label="'+tr('Délai de veille','Rest timeout')+'">'+[[0,tr('Désactivée','Off')],[60000,tr('1 minute','1 minute')],[180000,tr('3 minutes','3 minutes')]].map(([v,t])=>'<option value="'+v+'"'+(Rest.delay(lsGet('menyomi.idle'))===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'}
    ${sw('絵',tr('Dessins à l’encre','Ink drawings'),tr('pendant la veille de l’écran','while the screen rests'),'drawcb',DRAW_ON())}
+   ${'wakeLock' in navigator?sw('灯',tr('Écran toujours allumé','Keep screen on'),'','awakecb',KEEP_ON()):''}
    ${'vibrate' in navigator?sw('振',tr('Vibrations','Vibrations'),tr('bonne et mauvaise réponse','right and wrong answers'),'vibcb',VIB_ON()):''}<div id="remhost"></div></div>
   <div class="foot"><div class="who"><b>MENYOMI</b><span class="jp" lang="ja">めん読み</span><span>${tr('Fait par','Made by')} <u>${tr('Charles « istallri »','Charles “istallri”')}</u></span></div>
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
@@ -195,6 +196,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
   { const vr=B.querySelector('#volr'); vr.oninput=()=>{ lsSet('menyomi.vol',vr.value); B.querySelector('#volv').textContent=Math.round(vr.value*100); }; vr.onchange=()=>playFx(true); }
   B.querySelector('#idledelay').onchange=e=>{lsSet('menyomi.idle',e.target.value);dispatchEvent(new Event('menyomi:restchange'));};
   B.querySelector('#drawcb').onchange=e=>lsSet('menyomi.dessins',e.target.checked?'1':'0');
+  { const ak=B.querySelector('#awakecb'); if(ak) ak.onchange=e=>{ lsSet('menyomi.eveil',e.target.checked?'1':'0'); dispatchEvent(new Event('menyomi:restchange')); }; }
   B.querySelector('#sndcb').onchange=e=>{ lsSet('menyomi.snd',e.target.checked?'1':'0'); if(e.target.checked) playFx(true); };
   { const vb=B.querySelector('#vibcb'); if(vb) vb.onchange=e=>{ lsSet('menyomi.vib',e.target.checked?'1':'0'); if(e.target.checked) try{ navigator.vibrate(18); }catch(err){} }; }
   { const h=B.querySelector('#synchost'); renderSync(h); const un=SYNC.sub(()=>renderSync(h)); dlg.addEventListener('close',un,{once:true}); } B.querySelector('#otour').onclick=()=>{ dlg.close(); openTour(); }; dlg.showModal(); };

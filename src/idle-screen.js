@@ -66,6 +66,7 @@ function planDrawing(strokes, R, seed, o={}){
 // One drawing a day, loaded only when needed; it pauses when the page wakes and carries on at the next fade. Off switch in i.
 const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu','yokai','oni'];
 const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
+const KEEP_ON=()=>lsGet('menyomi.eveil')==='1';
 (()=>{ let P=null, box=null, loading=false;
   // a shuffled deck per cycle of N days: random order, and no drawing comes back before every other one has been shown.
   // Each deck is chained to the one shown before it (from a fixed start cycle), so the end of one deck never opens the next.
@@ -109,13 +110,14 @@ const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
   const go=()=>{ if(matchMedia('(prefers-reduced-motion: reduce)').matches){P.mx.fillRect(0,0,P.d.w,P.d.h);P.done=true;show(P,performance.now());rest();return;} const me=++run; let last=null; const f=now=>{ if(me!==run||!P) return; const dt=last==null?0:Math.min(0.1,(now-last)/1000); last=now;
       if(!P.done) step(P,dt,now); const live=show(P,now); if(!P.done||live) requestAnimationFrame(f); else rest(); }; requestAnimationFrame(f); };
   // the phone would lock its screen before the drawing gets a chance: keep it awake while the app is in use, and let it sleep
-  // half a minute after today's drawing is finished on the resting screen (or right away when drawings are off)
+  // half a minute after today's drawing is finished on the resting screen (or right away when drawings are off),
+  // unless the "screen always on" setting asks to keep it lit as long as the app is open
   const screenLock=Rest.wakeLock({request:navigator.wakeLock?()=>navigator.wakeLock.request('screen'):null,
-    allowed:()=>DRAW_ON()&&Rest.delay(lsGet('menyomi.idle'))>0,hidden:()=>document.hidden});
+    allowed:()=>KEEP_ON()||DRAW_ON()&&Rest.delay(lsGet('menyomi.idle'))>0,keep:KEEP_ON,hidden:()=>document.hidden});
   const awake=()=>screenLock.awake(),rest=()=>screenLock.rest();
   ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,awake,{capture:true,passive:true}));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)screenLock.release();else awake();});awake();
-  addEventListener('change',e=>{if(e.target?.id==='drawcb'){if(e.target.checked)awake();else screenLock.release();}});
+  addEventListener('change',e=>{if(e.target?.id==='drawcb')awake();});
   addEventListener('menyomi:restchange',awake);
   addEventListener('menyomi:idle',async()=>{ if(!DRAW_ON()||loading) return; const id=today();
     if(!P||P.d.id!==id){ loading=true; try{ P=await load(id); }catch(e){ P=null; } loading=false; if(!P){ rest(); return; } if(!document.documentElement.classList.contains('idle')) return; }

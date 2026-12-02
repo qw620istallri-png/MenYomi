@@ -23,3 +23,9 @@ test('mobile drawing buffers follow displayed size and preserve the original dat
   assert.equal(out.strokes[0][0][2],4*out.renderScale);assert.equal(out.wash[0].rows[0][3],4*out.renderScale);
   assert.equal(R.scaleDrawing(d,1600,1000,2).w,1400);
 });
+test('keep-screen-on setting holds the lock through the rest screen',async()=>{
+  let keep=true,released=0,timers=0;
+  const c=R.wakeLock({request:async()=>({release:async()=>released++,addEventListener(){}}),allowed:()=>true,hidden:()=>false,keep:()=>keep,setTimer:f=>(timers++,f(),1),clearTimer(){}});
+  await c.awake();c.rest();assert.equal(timers,0);assert.equal(released,0);
+  keep=false;c.rest();assert.equal(timers,1);assert.equal(released,1);
+});
