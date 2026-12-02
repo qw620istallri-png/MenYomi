@@ -3687,7 +3687,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 401da0e77c</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · 5f45f87b14</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3776,7 +3776,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 401da0e77c';
+const BUILD='2 · 5f45f87b14';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
@@ -3837,7 +3837,37 @@ const Rest=(()=>{
       strokes:input.strokes.map(s=>s.map(point)),
       wash:(input.wash||[]).map(g=>({...g,R:g.R*scale,polys:g.polys.map(p=>p.map(point)),rows:g.rows.map(point)}))};
   }
-  return {delay,wakeLock,scaleDrawing};
+  // Solid black areas were traced as dense rows of thin strokes (one every few pixels), so the hand filled them one
+  // narrow line at a time. Regroup each run of rows into bands drawn by a broad brush that sweeps back and forth:
+  // a few wide passes per area. The reveal stays clipped to the real ink, so a pass that overlaps paper shows nothing there.
+  function fillPasses(strokes,rows=6){
+    const isRow=s=>s.length===2&&s[0][1]===s[1][1]&&s[0][2]===s[1][2]&&s[0][2]>0;
+    const out=[];let run=[];
+    const flush=()=>{
+      if(!run.length)return;
+      const ys=[...new Set(run.map(s=>s[0][1]))].sort((a,b)=>a-b);
+      const step=ys.length>1?Math.min(...ys.slice(1).map((y,i)=>y-ys[i])):run[0][0][2]*1.4;
+      const band=Math.max(step*rows,run[0][0][2]*2),y0=ys[0],hw=band*0.5*0.85,bands=new Map();
+      for(const s of run){const k=Math.floor((s[0][1]-y0)/band),a=Math.min(s[0][0],s[1][0])-s[0][2],b=Math.max(s[0][0],s[1][0])+s[0][2];
+        if(!bands.has(k))bands.set(k,[]);bands.get(k).push([a,b]);}
+      let path=null,prevSpan=null,flip=false;
+      [...bands.keys()].sort((a,b)=>a-b).forEach(k=>{
+        const spans=bands.get(k).sort((p,q)=>p[0]-q[0]).reduce((m,c)=>{const l=m[m.length-1];if(l&&c[0]<=l[1]+band)l[1]=Math.max(l[1],c[1]);else m.push(c.slice());return m;},[]);
+        const y=y0+(k+0.5)*band-step*0.5;
+        spans.forEach(([a,b])=>{
+          const lo=Math.min(a+hw*0.6,(a+b)/2),hi=Math.max(b-hw*0.6,(a+b)/2),pts=flip?[[hi,y,hw],[lo,y,hw]]:[[lo,y,hw],[hi,y,hw]];
+          const joins=spans.length===1&&path&&prevSpan&&a<prevSpan[1]&&b>prevSpan[0];
+          if(joins)path.push(...pts);else{path=pts;path.broad=true;out.push(path);}
+          flip=!flip;
+        });
+        prevSpan=spans.length===1?spans[0]:null;if(spans.length!==1)path=null;
+      });
+      run=[];
+    };
+    for(const s of strokes){if(isRow(s)&&(!run.length||s[0][1]>=run[run.length-1][0][1]))run.push(s);else{flush();if(isRow(s))run.push(s);else out.push(s);}}
+    flush();return out;
+  }
+  return {delay,wakeLock,scaleDrawing,fillPasses};
 })();
 if(typeof module!=='undefined')module.exports=Rest;
 
@@ -3886,7 +3916,7 @@ function planDrawing(strokes, R, seed, o={}){
     const cuts=[0]; let last=0; for(let k=4;k<s.length-4;k++){ const a=[s[k][0]-s[k-4][0],s[k][1]-s[k-4][1]], b=[s[k+4][0]-s[k][0],s[k+4][1]-s[k][1]];
       const an=Math.acos(clamp((a[0]*b[0]+a[1]*b[1])/((Math.hypot(...a)*Math.hypot(...b))||1),-1,1)); if((an>0.9&&cum[k]-cum[last]>6)||cum[k]-cum[last]>px*2){ cuts.push(k); last=k; k+=3; } }
     cuts.push(s.length-1);
-    const rm=s.reduce((m,q)=>m+q[2],0)/s.length, v=base*(0.85+r()*0.3)*(1.25-0.35*Math.min(1,rm/5));
+    const rm=s.reduce((m,q)=>m+q[2],0)/s.length, v=base*(0.85+r()*0.3)*(s0.broad?1.6:1.25-0.35*Math.min(1,rm/5)); // a broad fill brush sweeps fast
     const segs=[]; let st=t; for(let j=0;j<cuts.length-1;j++){ const l=cum[cuts[j+1]]-cum[cuts[j]]; const dur=0.05+l/v; if(j) st=segs[j-1].start+segs[j-1].dur*0.62; segs.push({L:l,start:st,dur}); }
     const end=segs.length?segs[segs.length-1].start+segs[segs.length-1].dur:t+0.05;
     moves.push({up:false,s,cum,L,segs,t0:t,dur:end-t}); t=end+0.03+r()*0.05; prev=s[s.length-1];
@@ -3910,7 +3940,7 @@ function planDrawing(strokes, R, seed, o={}){
 // One drawing a day, loaded only when needed; it pauses when the page wakes and carries on at the next fade. Off switch in i.
 const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu','yokai','oni'];
 const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
-const KEEP_ON=()=>lsGet('menyomi.eveil')==='1';
+const KEEP_ON=()=>lsGet('menyomi.eveil')!=='0';
 (()=>{ let P=null, box=null, loading=false;
   // a shuffled deck per cycle of N days: random order, and no drawing comes back before every other one has been shown.
   // Each deck is chained to the one shown before it (from a fixed start cycle), so the end of one deck never opens the next.
@@ -3924,7 +3954,7 @@ const KEEP_ON=()=>lsGet('menyomi.eveil')==='1';
   async function load(id){ const [raw,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
     const d=Rest.scaleDrawing(raw,innerWidth,innerHeight,devicePixelRatio||1);d.id=id; const W=d.w, H=d.h, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
     const T=mk(), tx=T.getContext('2d'); tx.drawImage(im,0,0,W,H); const D=tx.getImageData(0,0,W,H), q=D.data; for(let k=0;k<q.length;k+=4){ const a=q[k]; q[k]=27; q[k+1]=23; q[k+2]=20; q[k+3]=a; } tx.putImageData(D,0,0);
-    const R=9*d.renderScale, r=rng(d.seed), sim=planDrawing(d.strokes,R,d.seed,{wk:d.wk,pxPerCm:66*d.renderScale});
+    const R=9*d.renderScale, r=rng(d.seed), sim=planDrawing(Rest.fillPasses(d.strokes),R,d.seed,{wk:d.wk,pxPerCm:66*d.renderScale});
     const M=mk(), mx=M.getContext('2d'); mx.lineCap=mx.lineJoin='round';
     const layer=mk(), prev=mk(), tool=new Tool(layer.getContext('2d'),'brush',R,r,{dry:0.2,smooth:0.5});
     const items=[]; let t=sim.dur+0.6;

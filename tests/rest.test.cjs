@@ -29,3 +29,10 @@ test('keep-screen-on setting holds the lock through the rest screen',async()=>{
   await c.awake();c.rest();assert.equal(timers,0);assert.equal(released,0);
   keep=false;c.rest();assert.equal(timers,1);assert.equal(released,1);
 });
+test('dense fill rows become a few broad back-and-forth passes; other strokes are kept',()=>{
+  const line=[[0,0,2],[5,5,2],[9,3,1]],rows=[];for(let y=10;y<60;y+=4.2)rows.push([[20,y,6],[120,y,6]]);
+  const out=R.fillPasses([line,...rows,line]);
+  assert.equal(out[0],line);assert.equal(out[out.length-1],line);
+  const fills=out.filter(s=>s.broad);assert.equal(fills.length,1);assert.ok(fills[0][0][2]>6);
+  const ys=fills[0].map(p=>p[1]),hw=fills[0][0][2];assert.ok(Math.min(...ys)-hw<=10&&Math.max(...ys)+hw>=56);
+});

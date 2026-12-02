@@ -42,7 +42,7 @@ function planDrawing(strokes, R, seed, o={}){
     const cuts=[0]; let last=0; for(let k=4;k<s.length-4;k++){ const a=[s[k][0]-s[k-4][0],s[k][1]-s[k-4][1]], b=[s[k+4][0]-s[k][0],s[k+4][1]-s[k][1]];
       const an=Math.acos(clamp((a[0]*b[0]+a[1]*b[1])/((Math.hypot(...a)*Math.hypot(...b))||1),-1,1)); if((an>0.9&&cum[k]-cum[last]>6)||cum[k]-cum[last]>px*2){ cuts.push(k); last=k; k+=3; } }
     cuts.push(s.length-1);
-    const rm=s.reduce((m,q)=>m+q[2],0)/s.length, v=base*(0.85+r()*0.3)*(1.25-0.35*Math.min(1,rm/5));
+    const rm=s.reduce((m,q)=>m+q[2],0)/s.length, v=base*(0.85+r()*0.3)*(s0.broad?1.6:1.25-0.35*Math.min(1,rm/5)); // a broad fill brush sweeps fast
     const segs=[]; let st=t; for(let j=0;j<cuts.length-1;j++){ const l=cum[cuts[j+1]]-cum[cuts[j]]; const dur=0.05+l/v; if(j) st=segs[j-1].start+segs[j-1].dur*0.62; segs.push({L:l,start:st,dur}); }
     const end=segs.length?segs[segs.length-1].start+segs[segs.length-1].dur:t+0.05;
     moves.push({up:false,s,cum,L,segs,t0:t,dur:end-t}); t=end+0.03+r()*0.05; prev=s[s.length-1];
@@ -66,7 +66,7 @@ function planDrawing(strokes, R, seed, o={}){
 // One drawing a day, loaded only when needed; it pauses when the page wakes and carries on at the next fade. Off switch in i.
 const DESSINS=['dango','arbre','pecheur','chat','the','samourai','kanpai','otoshi','neko2','shinobi','gohan','ebi','onsen','nemuri','gaikotsu','yokai','oni'];
 const DRAW_ON=()=>lsGet('menyomi.dessins')!=='0';
-const KEEP_ON=()=>lsGet('menyomi.eveil')==='1';
+const KEEP_ON=()=>lsGet('menyomi.eveil')!=='0';
 (()=>{ let P=null, box=null, loading=false;
   // a shuffled deck per cycle of N days: random order, and no drawing comes back before every other one has been shown.
   // Each deck is chained to the one shown before it (from a fixed start cycle), so the end of one deck never opens the next.
@@ -80,7 +80,7 @@ const KEEP_ON=()=>lsGet('menyomi.eveil')==='1';
   async function load(id){ const [raw,im]=await Promise.all([fetch('dessins/'+id+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }),new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src='dessins/'+id+'.png'; })]);
     const d=Rest.scaleDrawing(raw,innerWidth,innerHeight,devicePixelRatio||1);d.id=id; const W=d.w, H=d.h, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
     const T=mk(), tx=T.getContext('2d'); tx.drawImage(im,0,0,W,H); const D=tx.getImageData(0,0,W,H), q=D.data; for(let k=0;k<q.length;k+=4){ const a=q[k]; q[k]=27; q[k+1]=23; q[k+2]=20; q[k+3]=a; } tx.putImageData(D,0,0);
-    const R=9*d.renderScale, r=rng(d.seed), sim=planDrawing(d.strokes,R,d.seed,{wk:d.wk,pxPerCm:66*d.renderScale});
+    const R=9*d.renderScale, r=rng(d.seed), sim=planDrawing(Rest.fillPasses(d.strokes),R,d.seed,{wk:d.wk,pxPerCm:66*d.renderScale});
     const M=mk(), mx=M.getContext('2d'); mx.lineCap=mx.lineJoin='round';
     const layer=mk(), prev=mk(), tool=new Tool(layer.getContext('2d'),'brush',R,r,{dry:0.2,smooth:0.5});
     const items=[]; let t=sim.dur+0.6;
