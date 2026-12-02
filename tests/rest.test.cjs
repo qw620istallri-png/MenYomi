@@ -23,3 +23,16 @@ test('mobile drawing buffers follow displayed size and preserve the original dat
   assert.equal(out.strokes[0][0][2],4*out.renderScale);assert.equal(out.wash[0].rows[0][3],4*out.renderScale);
   assert.equal(R.scaleDrawing(d,1600,1000,2).w,1400);
 });
+test('keep-screen-on setting holds the lock through the rest screen',async()=>{
+  let keep=true,released=0,timers=0;
+  const c=R.wakeLock({request:async()=>({release:async()=>released++,addEventListener(){}}),allowed:()=>true,hidden:()=>false,keep:()=>keep,setTimer:f=>(timers++,f(),1),clearTimer(){}});
+  await c.awake();c.rest();assert.equal(timers,0);assert.equal(released,0);
+  keep=false;c.rest();assert.equal(timers,1);assert.equal(released,1);
+});
+test('dense fill rows become a few broad back-and-forth passes; other strokes are kept',()=>{
+  const line=[[0,0,2],[5,5,2],[9,3,1]],rows=[];for(let y=10;y<60;y+=4.2)rows.push([[20,y,6],[120,y,6]]);
+  const out=R.fillPasses([line,...rows,line]);
+  assert.equal(out[0],line);assert.equal(out[out.length-1],line);
+  const fills=out.filter(s=>s.broad);assert.equal(fills.length,1);assert.ok(fills[0][0][2]>6);
+  const ys=fills[0].map(p=>p[1]),hw=fills[0][0][2];assert.ok(Math.min(...ys)-hw<=10&&Math.max(...ys)+hw>=56);
+});
