@@ -14,7 +14,7 @@
   document.addEventListener('visibilitychange',()=>{ last=Date.now(); if(!document.hidden&&idle) wake(0); });
   addEventListener('menyomi:restchange',()=>{last=Date.now();if(idle)wake(0);});
   setInterval(()=>{const timeout=Rest.delay(lsGet('menyomi.idle')),active=document.activeElement;
-    const busy=document.getElementById('dlg').open||document.getElementById('onb').classList.contains('on')||active?.matches('input,textarea,[contenteditable="true"]');
+    const busy=document.getElementById('dlg').open||document.getElementById('onb').classList.contains('on')||(active?.matches('input,textarea')||active?.isContentEditable);
     if(busy){last=Date.now();return;}
     if(timeout&&!idle&&!document.hidden&&Date.now()-last>timeout)sleep();
   },1000); })();

@@ -286,7 +286,9 @@ kbd.k{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:
 .stage::before{top:8px;left:8px;border-right:none;border-bottom:none}.stage::after{bottom:8px;right:8px;border-left:none;border-top:none}
 .stage canvas{max-width:100%;display:block;box-shadow:0 12px 28px rgba(60,40,10,.28),0 2px 4px rgba(60,40,10,.2)}
 .answerbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
-.answerbar input{border:2px solid var(--rule);background:var(--sheet);padding:12px 14px;font-size:20px;min-width:0}
+.answerbar mny-ans{display:block;border:2px solid var(--rule);background:var(--sheet);padding:12px 14px;font-size:20px;line-height:1.25;min-width:0;white-space:nowrap;overflow:hidden;cursor:text;-webkit-user-select:text;user-select:text}
+.answerbar mny-ans:empty::before{content:attr(data-ph);color:var(--mute);pointer-events:none}
+.answerbar mny-ans[disabled]{cursor:default;opacity:.75}
 @media (max-width:600px){.answerbar{grid-template-columns:minmax(0,1fr) auto}.answerbar .ghost{grid-column:1/-1;justify-self:start}}
 .feedback{font-weight:700;font-size:17px}
 #card.intro .introgo{display:flex;justify-content:flex-end}
@@ -615,7 +617,7 @@ dialog::backdrop{background:rgba(12,12,12,.62)}
   .card .tools .btn{padding:8px 8px;white-space:nowrap;flex:1 1 auto;justify-content:center}
   .answerbar{grid-template-columns:minmax(0,1fr) auto}
   .answerbar .ghost{display:none}
-  .answerbar input{padding:9px 12px;font-size:18px}
+  .answerbar mny-ans{padding:9px 12px;font-size:18px}
   .answerbar.empty .lv{display:none}.answerbar.empty .ln{display:inline}
   .prompt b{font-size:28px}
   .prompt{font-size:16px}
@@ -1103,6 +1105,22 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 <svg id="measure" width="0" height="0" style="position:absolute;left:-9999px" aria-hidden="true"><path id="mpath" d="M0,0"></path></svg>
 
 <script>
+// Answer field: a contenteditable box instead of <input>, so Chrome on Android
+// does not show its autofill bar (key / card / address) above the keyboard.
+customElements.define('mny-ans',class extends HTMLElement{
+  connectedCallback(){ if(this._on) return; this._on=true; this.setAttribute('role','textbox'); this.tabIndex=0;
+    for(const [k,v] of [['autocapitalize','none'],['autocorrect','off'],['spellcheck','false'],['enterkeyhint','go'],['inputmode','text']]) this.setAttribute(k,v);
+    this._sync();
+    this.addEventListener('input',()=>{ if(!this.textContent) this.textContent=''; });
+    this.addEventListener('paste',e=>{ e.preventDefault(); const t=(e.clipboardData?.getData('text/plain')||'').replace(/\s+/g,' '); document.execCommand('insertText',false,t); });
+    this.addEventListener('keydown',e=>{ if(e.key!=='Enter'||e.isComposing||e.keyCode===229) return; e.preventDefault(); if(!this.value.trim()) return;
+      if(typeof cardShownAt==='number'&&performance.now()-cardShownAt<450) return; const f=this.closest('form'); if(f) setTimeout(()=>{ if(this.isConnected&&!this.disabled) f.requestSubmit(); },0); }); }
+  _sync(){ const off=this.hasAttribute('disabled'); this.setAttribute('contenteditable',off?'false':'plaintext-only'); if(this.contentEditable!=='plaintext-only'&&!off) this.setAttribute('contenteditable','true'); this.setAttribute('aria-disabled',off?'true':'false'); }
+  get value(){ return (this.textContent||'').replace(/\s+/g,' '); }
+  set value(v){ this.textContent=v==null?'':String(v); }
+  get disabled(){ return this.hasAttribute('disabled'); }
+  set disabled(v){ this.toggleAttribute('disabled',!!v); if(this._on){ this._sync(); if(v&&document.activeElement===this) this.blur(); } }
+});
 __PROGRESS__
 const DATA = __DATA__;
 const EN = __EN__;
@@ -1830,7 +1848,7 @@ function fitStage(){ const vr=document.getElementById('v-revisions'); if(!DESK()
 addEventListener('resize',()=>{ clearTimeout(fitStage._t); fitStage._t=setTimeout(()=>{ const vr=document.getElementById('v-revisions'); if(vr.classList.contains('busy')&&DESK()){ const before=vr.style.getPropertyValue('--stH'); fitStage(); /* Pad ResizeObserver preserves in-progress ink. */ } },250); });
 function showCard(){
   if(reviewPad){ reviewPad.destroy(); reviewPad=null; }
-  if(rollDay()) store.set(SKEY,S); renderStats(); if(curAnim) curAnim.stop=true; cardShownAt=performance.now(); setTimeout(()=>document.querySelectorAll('#card .answerbar').forEach(f=>{ const i=f.querySelector('input'); const u=()=>f.classList.toggle('empty',!i.value.trim()); i.addEventListener('input',u); u(); }),0); setTimeout(()=>{ if(matchMedia('(pointer:fine)').matches && location.hash.replace('#','')==='revisions'||location.hash===''){ const inp=document.querySelector('#card .answerbar input:not(:disabled)'); if(inp&&matchMedia('(pointer:fine)').matches) inp.focus({preventScroll:true}); } },60);
+  if(rollDay()) store.set(SKEY,S); renderStats(); if(curAnim) curAnim.stop=true; cardShownAt=performance.now(); setTimeout(()=>document.querySelectorAll('#card .answerbar').forEach(f=>{ const i=f.querySelector('mny-ans'); const u=()=>f.classList.toggle('empty',!i.value.trim()); i.addEventListener('input',u); u(); }),0); setTimeout(()=>{ if(matchMedia('(pointer:fine)').matches && location.hash.replace('#','')==='revisions'||location.hash===''){ const inp=document.querySelector('#card .answerbar input:not(:disabled)'); if(inp&&matchMedia('(pointer:fine)').matches) inp.focus({preventScroll:true}); } },60);
   const el=document.getElementById('card'); const id=nextCard(); el.classList.remove('wcard','donecard','intro'); el.style.marginTop='';
   { const vr=document.getElementById('v-revisions'); vr.classList.toggle('busy',!!id); vr.classList.toggle('sess',!!SESSION); if(id) fitStage(); }
   if(!id){ const t=S.todayIds.length; const now=Date.now(); const dd=(S.days||{})[today()]||[0,0]; const nd=reviewDays().size, fresh=checkStamps();
@@ -1859,9 +1877,9 @@ function showCard(){
   if(kind==='p'){ const w=WMAP[key];
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Inversée','Reverse')}</span></div>
       <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(w[2])}</b></div>
-      <form class="answerbar" id="pform" autocomplete="off"><input id="pin" name="mny-pin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-form-type="other" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
+      <form class="answerbar" id="pform" autocomplete="off"><mny-ans id="pin" lang="ja" data-ph="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"></mny-ans><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div class="stage" id="pst" hidden><canvas id="pc"></canvas></div><div id="pans"></div>`;
-    const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
+    const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('mny-ans,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
       a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
         ${desk?'':'<div class="stage" style="min-height:0"><canvas id="pc"></canvas></div><div style="height:12px"></div>'}<div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       const ps=desk? el.querySelector('#pst') : a.querySelector('.stage'); if(desk) ps.hidden=false; const r=rng(newSeed()); const m=pick(r,MEDIA); const n=[...key].length; const box=ps.clientWidth-52; const pvh=desk? ps.clientHeight-64 : innerHeight*0.42;
@@ -1875,7 +1893,7 @@ function showCard(){
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${first?tr('Nouveau mot','New word'):(isNew?tr('Nouveau · ','New · '):'')+tr('Lecture','Reading')}</span><span class="mono" id="rhand" style="color:var(--mute)"></span></div>
       <div class="stwrap"><div class="stage" id="rst"><canvas id="rc"></canvas></div><div class="stools"><button class="ico" id="ragain" title="${tr('Autre main','Another hand')}" aria-label="${tr('Autre main','Another hand')}">↻</button><button class="ico" id="rwatch" title="${tr('Voir écrire','Watch it written')}" aria-label="${tr('Voir écrire','Watch it written')}">▶</button><button class="ico" id="rprint" lang="ja" title="${tr('Version imprimée','Printed form')}" aria-label="${tr('Version imprimée','Printed form')}">印</button></div></div>
       ${first?`<div class="answer"><div class="rd" lang="ja">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}${wordChips(key)}<div class="introgo"><button class="btn k" id="rgot">${tr('Retenu','Got it')} <span aria-hidden="true">→</span></button></div>`
-      :`<form class="answerbar" id="rform" autocomplete="off"><input id="rin" name="mny-rin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-form-type="other" lang="ja" placeholder="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
+      :`<form class="answerbar" id="rform" autocomplete="off"><mny-ans id="rin" lang="ja" data-ph="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"></mny-ans><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div id="rans"></div>`}`;
     const draw=(anim)=>{ const r=rng(seed); const m=pick(r,MEDIA); const preset=pick(r,['kaisho','hurry','hurry','gyosho','gyosho','sosho']);
       const wr=makeWriter(r,preset,m.tool); const box=el.querySelector('#rst').clientWidth-52; const n=[...key].length;
@@ -1889,7 +1907,7 @@ function showCard(){
     el.querySelector('#rwatch').onclick=()=>draw(true);
     el.querySelector('#rprint').onclick=e=>{ const w=el.querySelector('.stwrap'); const s=w.querySelector('.prtag'); if(s){ s.remove(); e.currentTarget.setAttribute('aria-pressed','false'); return; } w.insertAdjacentHTML('beforeend',`<span class="prtag" lang="ja">${esc(key)}</span>`); e.currentTarget.setAttribute('aria-pressed','true'); };
     if(first){ el.querySelector('#rgot').onclick=()=>{ if(SWAP) return; rememberGrade(id); seen(id); REPLAY_ID=null; cancelAuto(); S.newToday++; S.cards[id]={...schedule(null,0),introduced:Date.now()}; store.set(SKEY,S); swapCard(); }; return; }
-    const reveal=(res,note='')=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('input,button').forEach(x=>x.disabled=true);
+    const reveal=(res,note='')=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('mny-ans,button').forEach(x=>x.disabled=true);
       a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?'<p class="feedback ok" style="margin:0 0 10px">'+tr('Juste !','Correct!')+'</p>':res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
         <div class="answer"><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
@@ -1991,14 +2009,14 @@ const KEYMAP={'1':0,'2':1,'3':2,'4':3,'5':4,'&':0,'é':1,'"':2,"'":3,'(':4};
 let cardShownAt=0;
 addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing) return; if(document.getElementById('dlg').open||document.getElementById('onb').classList.contains('on')) return;
   const v=document.getElementById('v-revisions'); if(!v||v.hidden||getComputedStyle(v).display==='none') return; const card=document.getElementById('card');
-  const t=e.target; const typing=t&&t.tagName==='INPUT'&&!t.disabled; if(t&&(t.tagName==='SELECT'||t.tagName==='TEXTAREA')) return;
+  const t=e.target; const typing=t&&(t.tagName==='INPUT'||t.tagName==='MNY-ANS')&&!t.disabled; if(t&&(t.tagName==='SELECT'||t.tagName==='TEXTAREA')) return;
   const grades=[...card.querySelectorAll('.grades button')];
   if(e.key==='Enter'){ if(performance.now()-cardShownAt<450){ e.preventDefault(); return; }
     if(grades.length){ e.preventDefault(); (card.querySelector('.grades .sug')||grades[2]).click(); return; }
     const got=card.querySelector('#rgot'); if(got){ e.preventDefault(); got.click(); return; }
     if(typing){ if(!t.value.trim()){ e.preventDefault(); const dk=card.querySelector('#reveal,#preveal'); if(dk) dk.click(); } return; }
     const chk=card.querySelector('#wcheck'); if(chk){ e.preventDefault(); chk.click(); return; }
-    const inp=card.querySelector('.answerbar input:not(:disabled)'); if(inp){ e.preventDefault(); inp.focus(); } return; }
+    const inp=card.querySelector('.answerbar mny-ans:not([disabled])'); if(inp){ e.preventDefault(); inp.focus(); } return; }
   if(typing) return; const i=KEYMAP[e.key]; if(i==null) return;
   if(grades.length){ if(grades[i]){ e.preventDefault(); grades[i].click(); } return; }
   const ch=[...card.querySelectorAll('#mch button:not(:disabled)')].length? [...card.querySelectorAll('#mch button')] : [...card.querySelectorAll('#hst .itm')];
@@ -2682,7 +2700,7 @@ function renderSync(host){ if(!host||!document.body.contains(host)) return; cons
   const typing=()=>{ const a=document.activeElement; return !!a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(button|checkbox|radio|range|submit)$/i.test(a.type))||a.isContentEditable); };
   // while typing, the card's stage grows to fill the room down to the keyboard (its CSS height assumes the tab bar and the grades below)
   const fit=()=>{ const st=[...document.querySelectorAll('#card .stage')].find(e=>e.offsetParent); document.querySelectorAll('#card .stage[data-kfit]').forEach(e=>{ if(e!==st||!B.classList.contains('kbd')){ e.style.removeProperty('height'); delete e.dataset.kfit; } });
-    if(!st||!B.classList.contains('kbd')||!mq.matches||!document.querySelector('#card .answerbar input:focus')) return; const vv=window.visualViewport, vh=vv?vv.height:innerHeight, top=vv?vv.offsetTop:0;
+    if(!st||!B.classList.contains('kbd')||!mq.matches||!document.querySelector('#card .answerbar mny-ans:focus')) return; const vv=window.visualViewport, vh=vv?vv.height:innerHeight, top=vv?vv.offsetTop:0;
     const card=document.getElementById('card'), gap=vh+top-12-card.getBoundingClientRect().bottom; if(Math.abs(gap)<6) return; st.dataset.kfit=1; st.style.height=Math.round(clamp(st.offsetHeight+gap,150,520))+'px'; document.activeElement.scrollIntoView({block:'nearest'}); };
   const upd=()=>{ if(!mq.matches){ B.classList.remove('kbd','navhide'); fit(); return; } const vv=window.visualViewport; const kb=typing()||(vv&&vv.height<base*0.78); B.classList.toggle('kbd',kb); requestAnimationFrame(()=>requestAnimationFrame(fit)); };
   document.addEventListener('focusin',upd); document.addEventListener('focusout',()=>setTimeout(upd,60)); document.addEventListener('submit',()=>setTimeout(upd,60),true);
