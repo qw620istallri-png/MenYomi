@@ -1095,13 +1095,13 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 </section>
 
 <section class="view" id="v-kanji">
-  <div class="vhead"><input class="field search" id="ksearch" type="search" placeholder="poisson, 魚, さかな, sakana…" data-en-ph="fish, 魚, さかな, sakana…" aria-label="Chercher un kanji ou un mot" data-en-al="Search a kanji or word"><span class="mono" id="kcount" style="color:var(--mute)"></span><span id="klf"></span></div>
+  <div class="vhead"><input class="field search" id="ksearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="poisson, 魚, さかな, sakana…" data-en-ph="fish, 魚, さかな, sakana…" aria-label="Chercher un kanji ou un mot" data-en-al="Search a kanji or word"><span class="mono" id="kcount" style="color:var(--mute)"></span><span id="klf"></span></div>
   <div class="klist" id="klist"></div>
 </section>
 
 <section class="view" id="v-carnet"></section>
 <section class="view" id="v-vocab">
-  <div class="vhead"><input class="field search" id="vsearch" type="search" placeholder="tori, 鶏, とり, poulet…" data-en-ph="tori, 鶏, とり, chicken…" aria-label="Chercher un mot" data-en-al="Search a word"><span class="mono" id="vcount" style="color:var(--mute)"></span><span id="vlf"></span></div>
+  <div class="vhead"><input class="field search" id="vsearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="tori, 鶏, とり, poulet…" data-en-ph="tori, 鶏, とり, chicken…" aria-label="Chercher un mot" data-en-al="Search a word"><span class="mono" id="vcount" style="color:var(--mute)"></span><span id="vlf"></span></div>
   <label class="vcategory"><span data-en="Category">Catégorie</span><select id="vcategory" aria-label="Catégorie" data-en-al="Category"></select></label>
   <div class="vtabs" id="vtabs" role="group" aria-label="Classement"></div>
   <div id="vbody"></div>
@@ -2378,7 +2378,7 @@ function showCard(){
   if(kind==='p'){ const w=WMAP[key];
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Inversée','Reverse')}</span></div>
       <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(w[2])}</b></div>
-      <form class="answerbar" id="pform" autocomplete="off"><input id="pin" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
+      <form class="answerbar" id="pform" autocomplete="off"><input id="pin" name="mny-pin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-form-type="other" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div class="stage" id="pst" hidden><canvas id="pc"></canvas></div><div id="pans"></div>`;
     const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
       a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
@@ -2394,7 +2394,7 @@ function showCard(){
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${first?tr('Nouveau mot','New word'):(isNew?tr('Nouveau · ','New · '):'')+tr('Lecture','Reading')}</span><span class="mono" id="rhand" style="color:var(--mute)"></span></div>
       <div class="stwrap"><div class="stage" id="rst"><canvas id="rc"></canvas></div><div class="stools"><button class="ico" id="ragain" title="${tr('Autre main','Another hand')}" aria-label="${tr('Autre main','Another hand')}">↻</button><button class="ico" id="rwatch" title="${tr('Voir écrire','Watch it written')}" aria-label="${tr('Voir écrire','Watch it written')}">▶</button><button class="ico" id="rprint" lang="ja" title="${tr('Version imprimée','Printed form')}" aria-label="${tr('Version imprimée','Printed form')}">印</button></div></div>
       ${first?`<div class="answer"><div class="rd" lang="ja">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}${wordChips(key)}<div class="introgo"><button class="btn k" id="rgot">${tr('Retenu','Got it')} <span aria-hidden="true">→</span></button></div>`
-      :`<form class="answerbar" id="rform" autocomplete="off"><input id="rin" lang="ja" placeholder="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
+      :`<form class="answerbar" id="rform" autocomplete="off"><input id="rin" name="mny-rin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-form-type="other" lang="ja" placeholder="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div id="rans"></div>`}`;
     const draw=(anim)=>{ const r=rng(seed); const m=pick(r,MEDIA); const preset=pick(r,['kaisho','hurry','hurry','gyosho','gyosho','sosho']);
       const wr=makeWriter(r,preset,m.tool); const box=el.querySelector('#rst').clientWidth-52; const n=[...key].length;
@@ -3687,7 +3687,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 5f45f87b14</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · d1fde1917d</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3776,7 +3776,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 5f45f87b14';
+const BUILD='2 · d1fde1917d';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
