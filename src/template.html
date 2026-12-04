@@ -1082,13 +1082,13 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 </section>
 
 <section class="view" id="v-kanji">
-  <div class="vhead"><input class="field search" id="ksearch" type="search" placeholder="poisson, 魚, さかな, sakana…" data-en-ph="fish, 魚, さかな, sakana…" aria-label="Chercher un kanji ou un mot" data-en-al="Search a kanji or word"><span class="mono" id="kcount" style="color:var(--mute)"></span><span id="klf"></span></div>
+  <div class="vhead"><input class="field search" id="ksearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="poisson, 魚, さかな, sakana…" data-en-ph="fish, 魚, さかな, sakana…" aria-label="Chercher un kanji ou un mot" data-en-al="Search a kanji or word"><span class="mono" id="kcount" style="color:var(--mute)"></span><span id="klf"></span></div>
   <div class="klist" id="klist"></div>
 </section>
 
 <section class="view" id="v-carnet"></section>
 <section class="view" id="v-vocab">
-  <div class="vhead"><input class="field search" id="vsearch" type="search" placeholder="tori, 鶏, とり, poulet…" data-en-ph="tori, 鶏, とり, chicken…" aria-label="Chercher un mot" data-en-al="Search a word"><span class="mono" id="vcount" style="color:var(--mute)"></span><span id="vlf"></span></div>
+  <div class="vhead"><input class="field search" id="vsearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="tori, 鶏, とり, poulet…" data-en-ph="tori, 鶏, とり, chicken…" aria-label="Chercher un mot" data-en-al="Search a word"><span class="mono" id="vcount" style="color:var(--mute)"></span><span id="vlf"></span></div>
   <label class="vcategory"><span data-en="Category">Catégorie</span><select id="vcategory" aria-label="Catégorie" data-en-al="Category"></select></label>
   <div class="vtabs" id="vtabs" role="group" aria-label="Classement"></div>
   <div id="vbody"></div>
@@ -1859,7 +1859,7 @@ function showCard(){
   if(kind==='p'){ const w=WMAP[key];
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Inversée','Reverse')}</span></div>
       <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(w[2])}</b></div>
-      <form class="answerbar" id="pform" autocomplete="off"><input id="pin" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
+      <form class="answerbar" id="pform" autocomplete="off"><input id="pin" name="mny-pin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-form-type="other" lang="ja" placeholder="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div class="stage" id="pst" hidden><canvas id="pc"></canvas></div><div id="pans"></div>`;
     const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('input,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
       a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?`<p class="feedback ok" style="margin:0 0 10px">${tr('Juste !','Correct!')}</p>`:res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
@@ -1875,7 +1875,7 @@ function showCard(){
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${first?tr('Nouveau mot','New word'):(isNew?tr('Nouveau · ','New · '):'')+tr('Lecture','Reading')}</span><span class="mono" id="rhand" style="color:var(--mute)"></span></div>
       <div class="stwrap"><div class="stage" id="rst"><canvas id="rc"></canvas></div><div class="stools"><button class="ico" id="ragain" title="${tr('Autre main','Another hand')}" aria-label="${tr('Autre main','Another hand')}">↻</button><button class="ico" id="rwatch" title="${tr('Voir écrire','Watch it written')}" aria-label="${tr('Voir écrire','Watch it written')}">▶</button><button class="ico" id="rprint" lang="ja" title="${tr('Version imprimée','Printed form')}" aria-label="${tr('Version imprimée','Printed form')}">印</button></div></div>
       ${first?`<div class="answer"><div class="rd" lang="ja">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}${wordChips(key)}<div class="introgo"><button class="btn k" id="rgot">${tr('Retenu','Got it')} <span aria-hidden="true">→</span></button></div>`
-      :`<form class="answerbar" id="rform" autocomplete="off"><input id="rin" lang="ja" placeholder="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
+      :`<form class="answerbar" id="rform" autocomplete="off"><input id="rin" name="mny-rin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" data-lpignore="true" data-1p-ignore data-form-type="other" lang="ja" placeholder="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div id="rans"></div>`}`;
     const draw=(anim)=>{ const r=rng(seed); const m=pick(r,MEDIA); const preset=pick(r,['kaisho','hurry','hurry','gyosho','gyosho','sosho']);
       const wr=makeWriter(r,preset,m.tool); const box=el.querySelector('#rst').clientWidth-52; const n=[...key].length;
