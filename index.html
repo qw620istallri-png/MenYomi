@@ -3225,7 +3225,7 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
   function makeScene(kind,seed){ const r=rng(seed); const br=[]; const items=[];if(kind==='chochin'){const count=Ambience.selection(curTab).lanterns,anchors=count===3?[.25,.53,.81]:count===4?[.18,.40,.62,.84]:[.15,.325,.5,.675,.85];return{kind,br,items,lanterns:anchors.map((a,i)=>({u:a+(r()-.5)*.02,dv:(i%2)*.06+r()*.02,x:W*(a+(r()-.5)*.02),y:H*(.08+(i%2)*.1+r()*.025),scale:(count===3?.76:count===4?.66:.56)+r()*.15,ph:r()*6.3}))};}
     if(kind==='sudare'||kind==='shoji') return {kind,br,items,off:r()};
     if(kind==='noren'){ const n=4+Math.floor(r()*2), word=pick(r,n===4?['やきとり','ラーメン','とんかつ','天ぷら屋','おでん屋']:['お好み焼き','手打ちそば','たこ焼き屋','てんぷら屋']);
-      const ivy=[...Array(2+Math.floor(r()*2))].map((_,i)=>({u:.3+i*.08+r()*.04,len:.5+r()*.7,ph:r()*6.3,lv:[...Array(9+Math.floor(r()*5))].map(()=>({y:.08+r()*.92,side:r()<.5?-1:1,s:4+r()*3.5}))}));
+      const ivy=[...Array(2+Math.floor(r()*2))].map((_,i)=>({u:.3+i*.08+r()*.04,len:.5+r()*.7,ph:r()*6.3,lv:[...Array(9+Math.floor(r()*5))].map(()=>({y:.08+r()*.92,side:r()<.5?-1:1,s:6+r()*4}))}));
       return {kind,br,items,n,word,ivy,len:H*(.4+r()*.08),x0:W*(.02+r()*.08),off:r(),folds:[...Array(n)].map(()=>[...Array(4)].map(()=>[1.5+r()*2.5,r()*6.3]))}; }
     if(kind==='fuji'){ const rac=[], lv=[]; for(let i=0;i<17;i++) rac.push({x:W*(.04+r()*1.0),y:14+r()*30,len:55+r()*75,ph:r()*6.3,n:14+Math.floor(r()*6)});
       for(let i=0;i<9;i++) lv.push({x:W*r()*1.05,y:10+r()*40,a:Math.PI*(.3+r()*.4),len:40+r()*30,ph:r()*6.3}); return {kind,br,items,rac,lv}; }
@@ -3395,9 +3395,11 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
     if(sc.kind==='noren'){ // a dyed shop curtain on a bamboo pole: the cloth lets some light through, its folds more or less, the white reserved letters most;
       // the panels part in the wind and show slits of light between them
       const NC=noren.c.width!==A.width||noren.c.height!==A.height?(noren.c.width=A.width,noren.c.height=A.height,noren.c):noren.c, nx=NC.getContext('2d'); nx.setTransform(1,0,0,1,0,0); nx.globalCompositeOperation='source-over'; nx.clearRect(0,0,NC.width,NC.height);
-      const top=inView(.6,.07+sc.off*.05)[1], n=sc.n, x0=inView(.2+sc.off*.06,.3)[0], x1=inView(1.03,.3)[0], pw=(x1-x0)/n, h=Math.min(sc.len,(inView(.6,.62)[1]-top));
-      x.setTransform(...BT); x.translate(0,top); x.lineWidth=7; x.lineCap='round'; x.beginPath(); x.moveTo(x0-22,-4); x.lineTo(x1+24,-4); x.stroke();
-      for(let k=x0-14;k<x1+20;k+=W*.21){ x.beginPath(); x.ellipse(k,-4,1.6,5,0,0,6.3); x.fill(); }
+      // the pole runs past both edges of the screen, whatever its slant, and the curtain hangs along all of it, down to the lower part of the screen
+      const fx=FPQ?FPQ.map(p=>p[0]):[0,W], ex0=Math.min(...fx)-40, ex1=Math.max(...fx)+40, top=inView(.6,.07+sc.off*.05)[1], h=inView(.6,.86+sc.off*.06)[1]-top;
+      const span=inView(1.02,.3)[0]-inView(.25,.3)[0], n=Math.max(sc.n,Math.round((ex1-ex0)/(span/sc.n))), x0=inView(1.02,.3)[0]-(span/sc.n)*n, x1=inView(1.02,.3)[0], pw=(x1-x0)/n, first=n-sc.n;
+      x.setTransform(...BT); x.translate(0,top); x.lineWidth=7; x.lineCap='round'; x.beginPath(); x.moveTo(ex0,-4); x.lineTo(ex1,-4); x.stroke();
+      for(let k=ex0+W*.08;k<ex1;k+=W*.21){ x.beginPath(); x.ellipse(k,-4,1.6,5,0,0,6.3); x.fill(); }
       // ivy hanging from the eaves in front of the curtain: closer to the window, so sharper and darker
       for(const v of sc.ivy){ const [vx]=inView(v.u,.5), L=v.len*h, sw=y=>Math.sin(t*.0008*DFX.wind+v.ph)*6*DFX.wind*Math.pow(y/L,1.3)+Math.sin(t*.0021+v.ph*2)*1.5*(y/L);
         x.setTransform(...BT); x.translate(0,top-18); x.lineWidth=1.3; x.beginPath(); for(let q=0;q<=12;q++){ const y=L*q/12; q?x.lineTo(vx+sw(y)+Math.sin(y*.05+v.ph)*3,y):x.moveTo(vx,y); } x.stroke();
@@ -3405,7 +3407,7 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
       x.setTransform(...BT); x.translate(0,top);
       nx.setTransform(...BT); nx.translate(0,top); nx.fillStyle='#000';
       for(let i=0;i<n;i++){ const ph=i*1.7+sc.off*6, sw=y=>(Math.sin(t*.0009*DFX.wind+ph)*9+Math.sin(t*.0023+ph*2)*3)*Math.pow(Math.max(0,y)/h,1.4)*DFX.wind;
-        const pinch=1-.05*Math.max(0,Math.sin(t*.0011*DFX.wind+ph*1.3)), a=x0+i*pw+2.2, b=a+(pw-4.4)*pinch, F=sc.folds[i];
+        const pinch=1-.05*Math.max(0,Math.sin(t*.0011*DFX.wind+ph*1.3)), a=x0+i*pw+2.2, b=a+(pw-4.4)*pinch, F=sc.folds[i%sc.n];
         // a fold is a soft ripple across the cloth that grows towards the hem
         const fold=(u,y)=>F.reduce((s2,[fq,fp])=>s2+Math.sin(u*fq*6.28+fp+t*.0012*DFX.wind)*(.35+.65*y/h),0)/F.length;
         const P=(u,y)=>[a+(b-a)*u+sw(y)+fold(u,y)*1.6*y/h, y];
@@ -3416,7 +3418,7 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
         nx.globalAlpha=1; nx.beginPath(); const [ta]=P(0,0),[tb]=P(1,0); nx.rect(ta-.5,-2,tb-ta+1,13); nx.fill();
         nx.globalAlpha=.85; nx.beginPath(); for(let q=0;q<=6;q++){ const [px,py]=P(q/6,h-6); q?nx.lineTo(px,py):nx.moveTo(px,py); } for(let q=6;q>=0;q--){ const [px,py]=P(q/6,h); nx.lineTo(px,py+Math.sin(q/6*9+ph+t*.002)*1.6); } nx.closePath(); nx.fill();
         // one white letter per panel, mirrored as it is seen from behind; a thin reserved line runs above the hem
-        const ch=[...sc.word][i]; nx.save(); nx.globalCompositeOperation='destination-out'; const ly=h*.46, [lx]=P(.5,ly), K=Math.sqrt(RHO*BT[0]/BT[3]);
+        const ch=[...sc.word][i-first]; nx.save(); nx.globalCompositeOperation='destination-out'; const ly=h*.46, [lx]=P(.5,ly), K=Math.sqrt(RHO*BT[0]/BT[3]);
         nx.globalAlpha=.88; nx.translate(lx,ly); nx.rotate(Math.atan2(sw(ly+10)-sw(ly-10),20)); nx.scale(-1/K,K); nx.font='700 '+Math.round(Math.min(pw*.62,52))+'px "Klee One","Zen Kaku Gothic New",serif'; nx.textAlign='center'; nx.textBaseline='middle'; if(ch) nx.fillText(ch,0,0); nx.restore();
         nx.save(); nx.globalCompositeOperation='destination-out'; nx.globalAlpha=.5; nx.lineWidth=2.2; nx.beginPath(); for(let q=0;q<=8;q++){ const [px,py]=P(.04+q/8*.92,h-15); q?nx.lineTo(px,py):nx.moveTo(px,py); } nx.stroke(); nx.restore(); }
       x.setTransform(1,0,0,1,0,0); const a0=x.globalAlpha; x.globalAlpha=a0*.8; x.drawImage(NC,0,0); x.globalAlpha=a0; return; }
@@ -3461,7 +3463,7 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
       if(it.shape==='sprite'){ x.drawImage(it.spr.img,-it.spr.w/2,-it.spr.h/2,it.spr.w,it.spr.h); continue; } x.beginPath(); shapes[it.shape](x); if(it.line){ x.lineWidth=(it.lw||1.3)/it.s; x.stroke(); } else x.fill(); }
     if(sc.petals) for(const q of sc.petals){ const L=H+80, y=((t*q.v*DFX.wind+q.off)%L)-40; const px=q.x0-(y+40)*q.dr*DFX.wind+Math.sin(t*.0011+q.ph)*9;
       const fl=.35+.65*Math.abs(Math.sin(t*.0019+q.ph)); x.setTransform(...BT); x.translate(px,y); x.rotate(q.ph+t*.0012*q.sp); x.scale(q.s,q.s*fl); x.beginPath(); shapes.petal(x); x.fill(); } }
-  const NOCROSS=new Set(['sakura','hanabira','chochin']); // cherry scenes: an open window, no cross bars
+  const NOCROSS=new Set(['sakura','hanabira','chochin','noren']); // cherry scenes: an open window, no cross bars
   function frame(t){ const {st,night}=ph; const sk=ph.sk+DFX.tilt; BT=[KS,0,KS*sk*.55,KS*st,-KS*sk*H*.16,0];
     // slant and stretch can leave the canvas edges bare: zoom the scene about its centre until it covers the whole canvas, with a little to spare
     // fit the scene to what is on screen: the window's footprint in scene space is centred on the scene and just covered by it, so the whole scene shows, edges included
@@ -3751,7 +3753,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 44bfe0919d</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · 5b64748d40</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3840,7 +3842,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 44bfe0919d';
+const BUILD='2 · 5b64748d40';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
