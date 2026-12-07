@@ -56,6 +56,7 @@ html.night .board,html.night .stage canvas,html.night .wcanv canvas,html.night .
 html.night #logo{box-shadow:4px 4px 0 var(--blue)}
 #shade canvas{position:absolute;top:-30vh;right:0;width:82vw;height:132vh;transform-origin:top right;transform:matrix3d(.75,-.0625,0,.0008,0,1,0,0,0,0,1,0,0,0,0,1)}
 #sunA{filter:blur(3px);-webkit-mask-image:linear-gradient(252deg,#000 0%,#000 30%,transparent 72%);mask-image:linear-gradient(252deg,#000 0%,#000 30%,transparent 72%)}
+#sunC{filter:blur(5px);opacity:.8;-webkit-mask-image:linear-gradient(252deg,#000 0%,#000 26%,transparent 80%);mask-image:linear-gradient(252deg,#000 0%,#000 26%,transparent 80%)}
 #sunB{filter:blur(12px);-webkit-mask-image:linear-gradient(252deg,transparent 22%,#000 68%);mask-image:linear-gradient(252deg,transparent 22%,#000 68%)}
 @media (max-width:700px){#shade canvas{width:130vw}}
 .wrap{max-width:1320px;margin:0 auto;position:relative}
@@ -1010,7 +1011,7 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 <div id="ground" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
 <div id="light" aria-hidden="true"><div class="g"></div><div class="b"></div></div>
-<div id="shade" aria-hidden="true"><canvas id="sunA"></canvas><canvas id="sunB"></canvas></div>
+<div id="shade" aria-hidden="true"><canvas id="sunC"></canvas><canvas id="sunA"></canvas><canvas id="sunB"></canvas></div>
 <div class="wrap">
 <header class="top">
   <canvas id="logo" width="152" height="152" aria-hidden="true"></canvas>
@@ -3182,9 +3183,9 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
   if(v==='revisions') setTimeout(centerDone,60); if(v==='atelier') renderAtelier(); if(v==='kanji') renderKList(); if(v==='vocab') renderVocab(); if(v==='carnet') renderCarnet(); { const sb=document.getElementById('stampbtn'); if(sb){ if(v==='carnet') sb.setAttribute('aria-current','page'); else sb.removeAttribute('aria-current'); } } if(v!=='carnet') stampDot(); if(window.setShade) setShade(v); document.getElementById('shade').style.setProperty('--tab', ({menu:.62,main:1.75,atelier:1.15,kanji:1.1})[v]||1); if(v==='main'&&!simDone){simDone=true; setupSim(); runSim(true);} }
 
 // ---------- window light: a shadow scene per tab behind a window frame; the slant follows the hour; at night the page dims and the window becomes a patch of moonlight
-(function shade(){ const A=document.getElementById('sunA'), B=document.getElementById('sunB'); const xa=A.getContext('2d'), xb=B.getContext('2d'); const root=document.documentElement;
+(function shade(){ const A=document.getElementById('sunA'), B=document.getElementById('sunB'), C=document.getElementById('sunC'); const xa=A.getContext('2d'), xb=B.getContext('2d'), xc=C.getContext('2d'); const root=document.documentElement;
   const W=300,H=480; let KS=1; B.width=W; B.height=H;
-  const fitRes=()=>{ const cw=A.getBoundingClientRect().width||innerWidth*.82; KS=clamp(cw/W/1.3,1,2.6)*Math.min(1.5,DPR>1?1.15:1); A.width=Math.round(W*KS); A.height=Math.round(H*KS);
+  const fitRes=()=>{ const cw=A.getBoundingClientRect().width||innerWidth*.82; KS=clamp(cw/W/1.3,1,2.6)*Math.min(1.5,DPR>1?1.15:1); A.width=C.width=Math.round(W*KS); A.height=C.height=Math.round(H*KS);
     // which part of the canvas is actually on screen (the canvas overhangs the window and is tilted by CSS): undo the CSS matrix for each window corner
     const cw2=A.offsetWidth||1, ch2=A.offsetHeight||1, ol=A.offsetLeft, ot=A.offsetTop, vw=innerWidth, vh=innerHeight; RHO=(cw2/A.width)/(ch2/A.height);
     VQ=[[0,0],[vw,0],[0,vh],[vw,vh]].map(([sx,sy])=>{ const X=sx-(ol+cw2), Y=sy-ot, lx=X/(.75-.0008*X), ly=Y*(1+.0008*lx)+.0625*lx; return [clamp((cw2+lx)*A.width/cw2,0,A.width), clamp(ly*A.height/ch2,0,A.height)]; }); };
@@ -3208,7 +3209,8 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
     heart(x){ x.moveTo(0,0); x.bezierCurveTo(.05,-.6,.62,-.55,1,0); x.bezierCurveTo(.62,.55,.05,.6,0,0); },
     petal(x){ x.moveTo(0,.5); x.quadraticCurveTo(.55,.15,.3,-.46); x.lineTo(0,-.3); x.lineTo(-.3,-.46); x.quadraticCurveTo(-.55,.15,0,.5); },
     pine(x){ for(let k=-6;k<=6;k++){ const a=k*.09; x.moveTo(0,0); x.lineTo(Math.cos(a)*1,Math.sin(a)*1); } },
-    twig(x){ x.moveTo(0,0); x.lineTo(1,0); }
+    twig(x){ x.moveTo(0,0); x.lineTo(1,0); },
+    ivy(x){ x.moveTo(0,0); x.lineTo(.18,-.05); x.quadraticCurveTo(.3,-.62,.62,-.5); x.lineTo(.7,-.2); x.quadraticCurveTo(1.05,-.32,1.1,0); x.quadraticCurveTo(1.05,.32,.7,.2); x.lineTo(.62,.5); x.quadraticCurveTo(.3,.62,.18,.05); x.closePath(); }
   };
   // a pine pad drawn once into a sprite: a flat cloud of needle tufts
   // a pine pad: a row of needle tufts on a twig, scalloped on top, flatter underneath, gaps between tufts
@@ -3222,7 +3224,9 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
     return {img:c,w:c.width/sc,h:c.height/sc}; }
   function makeScene(kind,seed){ const r=rng(seed); const br=[]; const items=[];if(kind==='chochin'){const count=Ambience.selection(curTab).lanterns,anchors=count===3?[.25,.53,.81]:count===4?[.18,.40,.62,.84]:[.15,.325,.5,.675,.85];return{kind,br,items,lanterns:anchors.map((a,i)=>({u:a+(r()-.5)*.02,dv:(i%2)*.06+r()*.02,x:W*(a+(r()-.5)*.02),y:H*(.08+(i%2)*.1+r()*.025),scale:(count===3?.76:count===4?.66:.56)+r()*.15,ph:r()*6.3}))};}
     if(kind==='sudare'||kind==='shoji') return {kind,br,items,off:r()};
-    if(kind==='noren') return {kind,br,items,n:3+Math.floor(r()*2),len:H*(.3+r()*.08),x0:W*(.02+r()*.1),off:r()};
+    if(kind==='noren'){ const n=4+Math.floor(r()*2), word=pick(r,n===4?['やきとり','ラーメン','とんかつ','天ぷら屋','おでん屋']:['お好み焼き','手打ちそば','たこ焼き屋','てんぷら屋']);
+      const ivy=[...Array(2+Math.floor(r()*2))].map((_,i)=>({u:.3+i*.08+r()*.04,len:.5+r()*.7,ph:r()*6.3,lv:[...Array(9+Math.floor(r()*5))].map(()=>({y:.08+r()*.92,side:r()<.5?-1:1,s:4+r()*3.5}))}));
+      return {kind,br,items,n,word,ivy,len:H*(.4+r()*.08),x0:W*(.02+r()*.08),off:r(),folds:[...Array(n)].map(()=>[...Array(4)].map(()=>[1.5+r()*2.5,r()*6.3]))}; }
     if(kind==='fuji'){ const rac=[], lv=[]; for(let i=0;i<17;i++) rac.push({x:W*(.04+r()*1.0),y:14+r()*30,len:55+r()*75,ph:r()*6.3,n:14+Math.floor(r()*6)});
       for(let i=0;i<9;i++) lv.push({x:W*r()*1.05,y:10+r()*40,a:Math.PI*(.3+r()*.4),len:40+r()*30,ph:r()*6.3}); return {kind,br,items,rac,lv}; }
     if(kind==='furin'){ const st=[]; for(let i=0;i<4;i++) st.push({x:W*(.06+i*.09+r()*.03),ph:r()*6.3,lv:[...Array(11)].map(()=>({y:H*(.1+r()*.8),side:r()<.5?-1:1,s:15+r()*9,fl:r()<.3}))});
@@ -3343,6 +3347,24 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
     x.beginPath(); x.moveTo(12,-15); x.lineTo(16.5,-13); x.lineTo(12,-11); x.fill(); x.beginPath(); x.moveTo(-6,-8); x.lineTo(-17,-3); x.lineTo(-16,0); x.lineTo(-5,-3); x.fill();
     if(fly){ const f=Math.sin(t*.06); x.beginPath(); x.moveTo(-3,-9); x.lineTo(-8+2*f,-9-15*f); x.lineTo(5,-10); x.fill(); }
     else { x.lineWidth=1.3; x.beginPath(); x.moveTo(0,-1.5); x.lineTo(-1,3); x.moveTo(4,-1.5); x.lineTo(5,3); x.stroke(); } }
+  const noren={c:document.createElement('canvas')};
+  // a tree further out: soft clusters of leaves that drift slowly, with round sun flecks (komorebi) where the light gets through; drawn on its own, blurrier canvas
+  let FAR=null;
+  function farMake(){ const r=rng(DAY*313+5), cl=[]; for(let i=0;i<13;i++){ const rx=24+r()*30, ry=16+r()*18, sc=2, c=document.createElement('canvas'); c.width=Math.ceil(rx*2*sc+48); c.height=Math.ceil(ry*2*sc+48);
+      const x=c.getContext('2d'); x.translate(c.width/2,c.height/2); x.scale(sc,sc); x.fillStyle='#000'; const m=70+Math.floor(r()*50), la=r()*6.3;
+      for(let k=0;k<m;k++){ const a=r()*6.283, d=Math.sqrt(r()), px=Math.cos(a)*rx*d, py=Math.sin(a)*ry*d, s=3.5+r()*4.5; x.save(); x.translate(px,py); x.rotate(la+(r()-.5)*1.8); x.globalAlpha=.55+r()*.45; x.beginPath(); x.ellipse(s*.5,0,s*.55,s*.22,0,0,6.3); x.fill(); x.restore(); }
+      x.globalCompositeOperation='destination-out'; x.globalAlpha=1; for(let k=0,q=4+r()*7;k<q;k++){ const g=1.4+r()*2.6; x.beginPath(); x.ellipse((r()-.5)*rx*1.1,(r()-.5)*ry*1.1,g,g*.8,0,0,6.3); x.fill(); }
+      const u=r()<.7?.45+r()*.65:r()*.5, v=-.05+r()*.62; cl.push({img:c,w:c.width/sc,h:c.height/sc,u,v,ph:r()*6.3,a:(r()-.5)*.5}); }
+    const tw=[]; for(let i=0;i<3;i++) tw.push({u:.75+r()*.35,v:-.08+r()*.35,a:Math.PI*(.75+r()*.3),len:90+r()*80,ph:r()*6.3});
+    return {day:DAY,cl,tw}; }
+  function drawFar(t,alpha){ const x=xc; x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.clearRect(0,0,C.width,C.height); if(!window.SHADE_FAR&&window.SHADE_FAR!==undefined) return; if(ph.night||!cur||FARLESS.has(cur.kind)) return;
+    if(!FAR||FAR.day!==DAY) FAR=farMake(); x.fillStyle=x.strokeStyle=SHADOW; const K=Math.sqrt(RHO*BT[0]/BT[3]);
+    x.setTransform(...BT); x.globalAlpha=alpha*.32; x.lineCap='round';
+    for(const b of FAR.tw){ const [bx,by]=inView(b.u,b.v), sw=Math.sin(t*.00035*DFX.wind+b.ph)*.03; x.lineWidth=3; x.beginPath(); x.moveTo(bx,by); x.quadraticCurveTo(bx+Math.cos(b.a+sw)*b.len*.5,by+Math.sin(b.a+sw)*b.len*.5+12,bx+Math.cos(b.a+sw*2)*b.len,by+Math.sin(b.a+sw*2)*b.len); x.stroke(); }
+    for(const c of FAR.cl){ const [cx,cy]=inView(c.u,c.v), dx=Math.sin(t*.0004*DFX.wind+c.ph)*4*DFX.wind+Math.sin(t*.0013+c.ph*2)*1.2, dy=Math.cos(t*.0003+c.ph)*1.5;
+      x.setTransform(...BT); x.translate(cx+dx,cy+dy); x.rotate(c.a+Math.sin(t*.0005+c.ph)*.03); x.scale(1/K,K); x.globalAlpha=alpha*.6; x.drawImage(c.img,-c.w/2,-c.h/2,c.w,c.h); }
+    x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; }
+  const FARLESS=new Set(['ame','chochin']);
   function drawScene(sc,t,alpha){ const x=xa; x.globalAlpha=alpha;
     if(sc.kind==='chochin'){ // paper lanterns: a translucent barrel (light shadow) on bamboo ribs, solid wooden caps, a cord above, a tassel below and a painted character that blocks more light
       const lglyph=['祭','酒','食','麺','茶','鮨'];
@@ -3370,10 +3392,34 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
       const gap0=W*(.5+sc.off*.12), gap1=gap0+W*.17, cw=W*.13, rh=H*.075, top=-10, bot=H*.8;
       const panel=(x0,x1,dx)=>{ x.fillRect(x0,top,5,bot-top); x.fillRect(x1-5,top,5,bot-top); for(let cx=x0+dx;cx<x1-6;cx+=cw) x.fillRect(cx,top,1.8,bot-top); for(let cy=top+rh*.6;cy<bot;cy+=rh) x.fillRect(x0,cy,x1-x0,1.8); x.fillRect(x0,bot,x1-x0,7); };
       panel(-10,gap0,cw*.7); panel(gap1,W+30,cw*.35); x.fillRect(-10,bot+7,W+40,H*.035); x.globalAlpha=alpha*.5; x.fillRect(-10,bot+7+H*.035,W+40,3); x.globalAlpha=alpha; return; }
-    if(sc.kind==='noren'){ x.setTransform(...BT); x.translate(0,H*.2); x.fillRect(-14,-6,W+40,7); x.globalAlpha=alpha*.6; const n=sc.n, pw=(W+20-sc.x0)/n, h=sc.len;
-      for(let i=0;i<n;i++){ const a=sc.x0+i*pw+2, b=a+pw-4, ph=i*1.7+sc.off*6; const sw=y=>(Math.sin(t*.0009*DFX.wind+ph)*9+Math.sin(t*.0023+ph*2)*3)*Math.pow(y/h,1.4)*DFX.wind;
-        x.beginPath(); x.moveTo(a,0); for(let k=0;k<=8;k++){ const y=h*k/8; x.lineTo(a+sw(y),y); } for(let k=0;k<=6;k++) x.lineTo(a+(b-a)*k/6+sw(h),h+Math.sin(k*1.3+ph+t*.002)*2);
-        for(let k=8;k>=0;k--){ const y=h*k/8; x.lineTo(b+sw(y),y); } x.closePath(); x.fill(); } return; }
+    if(sc.kind==='noren'){ // a dyed shop curtain on a bamboo pole: the cloth lets some light through, its folds more or less, the white reserved letters most;
+      // the panels part in the wind and show slits of light between them
+      const NC=noren.c.width!==A.width||noren.c.height!==A.height?(noren.c.width=A.width,noren.c.height=A.height,noren.c):noren.c, nx=NC.getContext('2d'); nx.setTransform(1,0,0,1,0,0); nx.globalCompositeOperation='source-over'; nx.clearRect(0,0,NC.width,NC.height);
+      const top=inView(.6,.07+sc.off*.05)[1], n=sc.n, x0=inView(.2+sc.off*.06,.3)[0], x1=inView(1.03,.3)[0], pw=(x1-x0)/n, h=Math.min(sc.len,(inView(.6,.62)[1]-top));
+      x.setTransform(...BT); x.translate(0,top); x.lineWidth=7; x.lineCap='round'; x.beginPath(); x.moveTo(x0-22,-4); x.lineTo(x1+24,-4); x.stroke();
+      for(let k=x0-14;k<x1+20;k+=W*.21){ x.beginPath(); x.ellipse(k,-4,1.6,5,0,0,6.3); x.fill(); }
+      // ivy hanging from the eaves in front of the curtain: closer to the window, so sharper and darker
+      for(const v of sc.ivy){ const [vx]=inView(v.u,.5), L=v.len*h, sw=y=>Math.sin(t*.0008*DFX.wind+v.ph)*6*DFX.wind*Math.pow(y/L,1.3)+Math.sin(t*.0021+v.ph*2)*1.5*(y/L);
+        x.setTransform(...BT); x.translate(0,top-18); x.lineWidth=1.3; x.beginPath(); for(let q=0;q<=12;q++){ const y=L*q/12; q?x.lineTo(vx+sw(y)+Math.sin(y*.05+v.ph)*3,y):x.moveTo(vx,y); } x.stroke();
+        for(const l of v.lv){ const y=l.y*L, lx=vx+sw(y)+Math.sin(y*.05+v.ph)*3, a=l.side*(.7+Math.sin(t*.0014+l.y*9)*.15)+Math.PI/2*(1-l.side)*0; x.setTransform(...BT); x.translate(0,top-18); x.translate(lx,y); x.rotate(l.side>0?a:Math.PI-a); x.scale(l.s,l.s); x.beginPath(); shapes.ivy(x); x.fill(); } }
+      x.setTransform(...BT); x.translate(0,top);
+      nx.setTransform(...BT); nx.translate(0,top); nx.fillStyle='#000';
+      for(let i=0;i<n;i++){ const ph=i*1.7+sc.off*6, sw=y=>(Math.sin(t*.0009*DFX.wind+ph)*9+Math.sin(t*.0023+ph*2)*3)*Math.pow(Math.max(0,y)/h,1.4)*DFX.wind;
+        const pinch=1-.05*Math.max(0,Math.sin(t*.0011*DFX.wind+ph*1.3)), a=x0+i*pw+2.2, b=a+(pw-4.4)*pinch, F=sc.folds[i];
+        // a fold is a soft ripple across the cloth that grows towards the hem
+        const fold=(u,y)=>F.reduce((s2,[fq,fp])=>s2+Math.sin(u*fq*6.28+fp+t*.0012*DFX.wind)*(.35+.65*y/h),0)/F.length;
+        const P=(u,y)=>[a+(b-a)*u+sw(y)+fold(u,y)*1.6*y/h, y];
+        const S2=14; for(let k=0;k<S2;k++){ const u0=k/S2, u1=(k+1)/S2, um=(u0+u1)/2; nx.globalAlpha=.62+.38*Math.max(-1,Math.min(1,fold(um,h*.6)*2));
+          nx.beginPath(); for(let q=0;q<=10;q++){ const [px,py]=P(u0,h*q/10); q?nx.lineTo(px,py):nx.moveTo(px,py); }
+          for(let q=10;q>=0;q--){ const y=h*q/10, [px]=P(u1,y); nx.lineTo(px+.4,q===10?y+Math.sin(um*9+ph+t*.002)*1.6:y); } nx.closePath(); nx.fill(); }
+        // the sleeve folded over the pole and the hem are double cloth
+        nx.globalAlpha=1; nx.beginPath(); const [ta]=P(0,0),[tb]=P(1,0); nx.rect(ta-.5,-2,tb-ta+1,13); nx.fill();
+        nx.globalAlpha=.85; nx.beginPath(); for(let q=0;q<=6;q++){ const [px,py]=P(q/6,h-6); q?nx.lineTo(px,py):nx.moveTo(px,py); } for(let q=6;q>=0;q--){ const [px,py]=P(q/6,h); nx.lineTo(px,py+Math.sin(q/6*9+ph+t*.002)*1.6); } nx.closePath(); nx.fill();
+        // one white letter per panel, mirrored as it is seen from behind; a thin reserved line runs above the hem
+        const ch=[...sc.word][i]; nx.save(); nx.globalCompositeOperation='destination-out'; const ly=h*.46, [lx]=P(.5,ly), K=Math.sqrt(RHO*BT[0]/BT[3]);
+        nx.globalAlpha=.88; nx.translate(lx,ly); nx.rotate(Math.atan2(sw(ly+10)-sw(ly-10),20)); nx.scale(-1/K,K); nx.font='700 '+Math.round(Math.min(pw*.62,52))+'px "Klee One","Zen Kaku Gothic New",serif'; nx.textAlign='center'; nx.textBaseline='middle'; if(ch) nx.fillText(ch,0,0); nx.restore();
+        nx.save(); nx.globalCompositeOperation='destination-out'; nx.globalAlpha=.5; nx.lineWidth=2.2; nx.beginPath(); for(let q=0;q<=8;q++){ const [px,py]=P(.04+q/8*.92,h-15); q?nx.lineTo(px,py):nx.moveTo(px,py); } nx.stroke(); nx.restore(); }
+      x.setTransform(1,0,0,1,0,0); const a0=x.globalAlpha; x.globalAlpha=a0*.8; x.drawImage(NC,0,0); x.globalAlpha=a0; return; }
     if(sc.kind==='fuji'){ x.setTransform(...BT); x.translate(0,H*.2); x.fillRect(-14,6,W+40,8); x.fillRect(-14,44,W+40,5); for(let k=0;k<6;k++) x.fillRect(W*k*.2-4,-10,5,64);
       x.lineWidth=3; x.lineCap='round'; x.beginPath(); x.moveTo(-10,30); for(let k=0;k<=12;k++) x.lineTo(k/12*(W+20),26+Math.sin(k*1.7)*9); x.stroke();
       for(const l of sc.lv){ const sw=Math.sin(t*.0008*DFX.wind+l.ph)*.08, ca=Math.cos(l.a+sw), sa=Math.sin(l.a+sw); x.lineWidth=1.2; x.beginPath(); x.moveTo(l.x,l.y); x.lineTo(l.x+ca*l.len,l.y+sa*l.len); x.stroke();
@@ -3429,7 +3475,7 @@ function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:'r
     xa.setTransform(...BT); if(!(cur&&NOCROSS.has(cur.kind))){ xa.fillRect(W*DFX.mull,-10,6,H+20); xa.fillRect(-20,H*DFX.rail,W+40,6); } xa.fillRect(W*.04,-10,4,H+20);
     const k=reduce?1:clamp((t-t0)/1100,0,1); if(prev&&k<1) drawScene(prev,t,1-k); if(cur) drawScene(cur,t,k);
     xa.setTransform(1,0,0,1,0,0); xa.globalAlpha=1; xa.globalCompositeOperation='source-over';
-    xb.clearRect(0,0,W,H); xb.drawImage(A,0,0,W,H); }
+    drawFar(t,1); xb.clearRect(0,0,W,H); xb.drawImage(A,0,0,W,H); }
   let last=0; function loop(t){ requestAnimationFrame(loop); if(document.hidden||t-last<66) return; last=t; frame(t); }
   window.setShade=v=>{ curTab=v in TABI?v:'revisions'; Ambience.apply(curTab); const kind=kindFor(curTab); if(cur&&cur.kind===kind) return; prev=cur; cur=cache[kind]||(cache[kind]=makeScene(kind,kind.length*131+7+kind.charCodeAt(0)*17+DAY*7919)); t0=performance.now(); if(reduce) frame(performance.now()); };
   // review hooks: show one scene by name, or pin the hour
@@ -3705,7 +3751,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 89ab13483f</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · 44bfe0919d</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3794,7 +3840,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 89ab13483f';
+const BUILD='2 · 44bfe0919d';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
