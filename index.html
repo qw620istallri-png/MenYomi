@@ -2367,7 +2367,7 @@ function fitStage(){ const vr=document.getElementById('v-revisions'); if(!DESK()
 addEventListener('resize',()=>{ clearTimeout(fitStage._t); fitStage._t=setTimeout(()=>{ const vr=document.getElementById('v-revisions'); if(vr.classList.contains('busy')&&DESK()){ const before=vr.style.getPropertyValue('--stH'); fitStage(); /* Pad ResizeObserver preserves in-progress ink. */ } },250); });
 function showCard(){
   if(reviewPad){ reviewPad.destroy(); reviewPad=null; }
-  if(rollDay()) store.set(SKEY,S); renderStats(); if(curAnim) curAnim.stop=true; cardShownAt=performance.now(); setTimeout(()=>document.querySelectorAll('#card .answerbar').forEach(f=>{ const i=f.querySelector('mny-ans'); const u=()=>f.classList.toggle('empty',!i.value.trim()); i.addEventListener('input',u); u(); }),0); setTimeout(()=>{ if(matchMedia('(pointer:fine)').matches && location.hash.replace('#','')==='revisions'||location.hash===''){ const inp=document.querySelector('#card .answerbar input:not(:disabled)'); if(inp&&matchMedia('(pointer:fine)').matches) inp.focus({preventScroll:true}); } },60);
+  if(rollDay()) store.set(SKEY,S); renderStats(); if(curAnim) curAnim.stop=true; cardShownAt=performance.now(); setTimeout(()=>document.querySelectorAll('#card .answerbar').forEach(f=>{ const i=f.querySelector('mny-ans'); const u=()=>f.classList.toggle('empty',!i.value.trim()); i.addEventListener('input',u); u(); }),0); setTimeout(()=>{ if(KBD_DESK()&&(location.hash===''||location.hash==='#revisions')) focusAns(); },60);
   const el=document.getElementById('card'); const id=nextCard(); el.classList.remove('wcard','donecard','intro'); el.style.marginTop='';
   { const vr=document.getElementById('v-revisions'); vr.classList.toggle('busy',!!id); vr.classList.toggle('sess',!!SESSION); if(id) fitStage(); }
   if(!id){ const t=S.todayIds.length; const now=Date.now(); const dd=(S.days||{})[today()]||[0,0]; const nd=reviewDays().size, fresh=checkStamps();
@@ -2526,6 +2526,11 @@ setSkills(SKON);
 // keyboard: Enter moves to the next step, 1–4 (or & é " ' on AZERTY) pick a choice or a grade
 const KEYMAP={'1':0,'2':1,'3':2,'4':3,'5':4,'&':0,'é':1,'"':2,"'":3,'(':4};
 let cardShownAt=0;
+// Desktop (mouse + physical keyboard): the card's answer field keeps the keyboard. Never on touch screens, so the phone keyboard does not pop up by itself.
+const KBD_DESK=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
+function focusAns(){ const a=document.querySelector('#card .answerbar mny-ans:not([disabled])'); if(!a||!a.offsetParent) return null;
+  if(document.activeElement!==a) a.focus({preventScroll:true});
+  const sel=getSelection(); /* caret after what is already typed */ if(sel){ const r=document.createRange(); r.selectNodeContents(a); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); } return a; }
 addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing) return; if(document.getElementById('dlg').open||document.getElementById('onb').classList.contains('on')) return;
   const v=document.getElementById('v-revisions'); if(!v||v.hidden||getComputedStyle(v).display==='none') return; const card=document.getElementById('card');
   const t=e.target; const typing=t&&(t.tagName==='INPUT'||t.tagName==='MNY-ANS')&&!t.disabled; if(t&&(t.tagName==='SELECT'||t.tagName==='TEXTAREA')) return;
@@ -2536,7 +2541,11 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing
     if(typing){ if(!t.value.trim()){ e.preventDefault(); const dk=card.querySelector('#reveal,#preveal'); if(dk) dk.click(); } return; }
     const chk=card.querySelector('#wcheck'); if(chk){ e.preventDefault(); chk.click(); return; }
     const inp=card.querySelector('.answerbar mny-ans:not([disabled])'); if(inp){ e.preventDefault(); inp.focus(); } return; }
-  if(typing) return; const i=KEYMAP[e.key]; if(i==null) return;
+  if(typing) return;
+  // A key typed while the answer field lost focus (after the next card came, a click on ↻…) goes into the field.
+  if(!grades.length&&KBD_DESK()&&!(t&&t.isContentEditable)&&(e.key.length===1||e.key==='Backspace'||e.key==='Process'||e.keyCode===229)&&!(e.key===' '&&t&&t.closest&&t.closest('button,a,[role=button]'))){
+    const a=focusAns(); if(a){ if(e.key==='Process'||e.keyCode===229) return; e.preventDefault(); document.execCommand(e.key==='Backspace'?'delete':'insertText',false,e.key==='Backspace'?null:e.key); return; } }
+  const i=KEYMAP[e.key]; if(i==null) return;
   if(grades.length){ if(grades[i]){ e.preventDefault(); grades[i].click(); } return; }
   const ch=[...card.querySelectorAll('#mch button:not(:disabled)')].length? [...card.querySelectorAll('#mch button')] : [...card.querySelectorAll('#hst .itm')];
   if(ch[i]){ e.preventDefault(); ch[i].click(); } });
@@ -3705,7 +3714,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
    <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
-   <span class="mono" style="font-size:14px">Version 2 · 89ab13483f</span></div></div>`;
+   <span class="mono" style="font-size:14px">Version 2 · 8b69cf15d3</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
   B.querySelector('#icarnet').onclick=()=>{ dlg.close(); location.hash='carnet'; };
@@ -3794,7 +3803,7 @@ function dailyReport(){
   return `<section class="session-report"><h3>${tr('Ton bilan du jour','Your day in review')}</h3><p>${es.length} ${tr('cartes','cards')} · ${es.filter(([,e])=>e.ok).length} ${tr('justes du premier coup','right first time')}</p>${wrong.length?`<p class="rwords">${tr('À retrouver','To revisit')} : ${words.length?words.map(w=>`<span lang="ja">${esc(w)}</span>`).join(' · '):tr('les kanji écrits aujourd’hui','today’s handwritten kanji')}</p><button class="btn" id="review-difficult" title="${tr('Retravailler mes hésitations','Practise my difficult cards')}">${tr('Retravailler','Practise')} (${wrong.length})</button>`:`<p>${tr('Tout juste au premier essai. Essaie maintenant un menu !','All correct on the first try. Try a menu now!')}</p>`}</section>`;
 }
 
-const BUILD='2 · 89ab13483f';
+const BUILD='2 · 8b69cf15d3';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
 const REM_ON=()=>{ try{ return localStorage.getItem('menyomi.rem')==='1'; }catch(e){ return false; } };
