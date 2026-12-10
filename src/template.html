@@ -961,6 +961,53 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 @keyframes stland{0%{opacity:0;transform:scale(1.7) rotate(-6deg)}60%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:none}}
 .stland{animation:stland .42s cubic-bezier(.3,.7,.3,1) both}
 @media (prefers-reduced-motion:reduce){.stland{animation:none}}
+/* matching rounds (relier): chits to tap in trios, or tags to hang under the strips of a wooden wall menu */
+#card .rel{--rl0:#f3dc6e;--rl1:#a9d4ec;--rl2:#f2b3bf;--rl3:#b3dfbf;--cink:#1b1814;margin-top:4px}
+#card .reldots{display:flex;gap:6px;margin-left:auto}
+#card .reldots i{width:26px;height:26px;border:2px solid var(--rule);display:grid;place-items:center;font:600 15px var(--f-jp);font-style:normal;color:#fffaf1;transition:background .3s}
+#card .reldots i.on{background:var(--acc);border-color:var(--acc)}
+#card .relcols{display:grid;gap:9px}
+#card .relcol{display:grid;gap:9px;align-content:start}
+#card .relhd{justify-self:center;width:34px;height:34px;display:grid;place-items:center;background:var(--rule);color:var(--paper);font:600 21px var(--f-jp);transform:rotate(-2deg)}
+#card .relcol:nth-child(2) .relhd{transform:rotate(1.5deg)}
+#card .reltile{position:relative;font:inherit;color:var(--cink);background-color:#fbf5e8;background-blend-mode:multiply;border:2px solid var(--cink);min-height:78px;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;transform:rotate(var(--rot,0deg));box-shadow:2px 2px 0 var(--cink);transition:background-color .25s,transform .12s,box-shadow .12s}
+#card .reltile canvas{max-width:100%;max-height:100%;display:block}
+#card .reltile.r{font:500 16px var(--f-body)}
+#card .reltile.m{font:400 15px/1.2 var(--f-body)}
+#card .reltile.sel{background-color:var(--lime);transform:translate(-2px,-3px) rotate(var(--rot,0deg));box-shadow:4px 5px 0 var(--cink)}
+#card .reltile.done{cursor:default;box-shadow:none;background-color:var(--tint)}
+#card :is(.reltile,.reltag,.reltz).no{animation:relno .36s}
+#card .reltile.no{border-color:var(--bad)}
+@keyframes relno{25%{translate:-5px 0}50%{translate:4px 0}75%{translate:-2px 0}}
+#card .relst{position:absolute;right:-9px;top:-11px;pointer-events:none;z-index:2;mix-blend-mode:multiply}
+#card .relwall{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:16px 7px 12px}
+#card .relwood{position:absolute;inset:0;width:100%;height:100%}
+#card .relstrip{position:relative;display:grid;gap:7px;align-content:start}
+#card .reltz{position:relative;height:178px;background:#f6efe0;transform:rotate(var(--rot,0deg));box-shadow:2px 4px 0 rgba(0,0,0,.35);overflow:visible}
+#card .reltz>canvas:first-child{display:block;width:100% !important;height:100%}
+#card .reltz.done>canvas:first-child{mix-blend-mode:multiply}
+#card .reltz.done{background:var(--tint)}
+#card .reltz::before{content:"";position:absolute;top:-8px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a73,#a8261a 70%);box-shadow:1px 2px 0 rgba(0,0,0,.4);z-index:1}
+#card .reltz .relst{right:auto;top:auto;left:50%;bottom:4px;margin-left:-16px}
+#card .relslot{position:relative;min-height:58px;border:2px dashed rgba(52,30,12,.42);border-radius:3px;display:grid;place-items:center;color:rgba(52,30,12,.5);font:600 19px var(--f-jp);cursor:pointer;transition:background .2s,border-color .2s}
+#card .relslot.hot{background:rgba(246,217,47,.35);border:2px solid #1b1814}
+#card .relslot.full{border-color:transparent}
+#card .relslot .reltag{width:100%;min-height:54px;padding:6px 2px 9px;font-size:14px;letter-spacing:-.01em;hyphens:auto;cursor:default;opacity:1}
+#card .reltray{display:flex;flex-wrap:wrap;gap:12px 9px;margin-top:16px;justify-content:center;min-height:60px;padding-top:6px}
+.reltag{font:500 16px var(--f-body);color:#1b1814;background-color:#fbf5e8;background-blend-mode:multiply;border:0;padding:8px 12px 11px;min-height:48px;display:grid;place-items:center;text-align:center;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transform:rotate(var(--rot,0deg));box-shadow:inset 0 0 0 2px #1b1814;
+ clip-path:polygon(0 -14px,100% -14px,100% calc(100% - 4px),90% 100%,80% calc(100% - 4px),70% 100%,60% calc(100% - 4px),50% 100%,40% calc(100% - 4px),30% 100%,20% calc(100% - 4px),10% 100%,0 calc(100% - 4px))}
+.reltag.m{font:400 15px/1.15 var(--f-body);background-color:#f3e4bf}
+.reltag::before{content:"";position:absolute;top:-6px;left:50%;width:34px;height:14px;margin-left:-17px;background:rgba(246,217,47,.78);transform:rotate(-4deg)}
+.reltag.on{pointer-events:none}
+#card .reltag.sel{background-color:var(--lime);transform:translateY(-3px) rotate(var(--rot,0deg))}
+.relghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-5deg) scale(1.06);filter:drop-shadow(4px 7px 0 rgba(0,0,0,.25))}
+#card .relend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:2px solid var(--rule)}
+#card .relend[hidden]{display:none}
+#card .relend p{margin:0;font:900 28px/1 var(--f-disp);font-stretch:72%;text-transform:uppercase}
+#card .relend small{display:block;font:500 15px var(--f-body);text-transform:none;color:var(--mute);margin-top:4px}
+@media (min-width:700px){#card .reltile{min-height:86px}#card .reltile.r{font-size:17px}#card .reltile.m{font-size:16px}#card .reltz{height:220px}#card .relwall{gap:20px;padding:20px 20px 16px}#card .relcols,#card .relcol{gap:12px}}
+@media (min-width:1000px){#card .rel{max-width:860px;margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){#card :is(.reltile,.reltag,.reltz).no{animation:none}#card .reltile{transition:none}}
 
 /* Review refinements: explicit categories, touch targets and narrow-screen calendar. */
 .feedback.near{color:var(--warn);margin:0 0 10px}
@@ -1771,7 +1818,7 @@ function swapCard(){ const el=document.getElementById('card'); const still=match
   out.onfinish=go; out.oncancel=()=>{ if(SWAP){ SWAP=false; showCard(); } }; }
 function grade(id,g){ if(SWAP) return; rememberGrade(id); if(!SESSION) seen(id); REPLAY_ID=null; cancelAuto(); if(SESSION){ if(SESSION.test&&!SESSION.seen.has(id)){ SESSION.seen.add(id); SESSION.n++; if(g===0){ S.cards[id]=schedule(S.cards[id],0); store.set(SKEY,S); } else SESSION.ok++; }
     SESSION.q.shift(); if(g===0) SESSION.q.push(id); swapCard(); return; }
-  const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); LAST_GRADE.counted=true; } store.set(SKEY,S); swapCard(); }
+  RELN++; const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); LAST_GRADE.counted=true; } store.set(SKEY,S); swapCard(); }
 // one entry per day: [right at first try, cards seen]; rdays keeps every day with a review for good (no streaks: only the total counts)
 function logDay(ok,id){ if(id){ const entries=S.activity[today()]||(S.activity[today()]={}); entries[id]||={ok,at:Date.now()}; const dates=Object.keys(S.activity).sort(); while(dates.length>90) delete S.activity[dates.shift()]; } const d=S.days||(S.days={}); const k=today(); const e=d[k]||(d[k]=[0,0]); e[1]++; S.rdays=S.rdays||[]; if(!S.rdays.includes(k)){ S.rdays.push(k); S.rdays.sort(); } (S.rdaysAt||={})[k]=Math.max(Date.now(),(S.rdaysRemoved?.[k]||0)+1); Progress.bump(S,COUNTER_DEVICE,'reviews'); if(ok) e[0]++; const ks=Object.keys(d).sort(); while(ks.length>90) delete d[ks.shift()]; }
 function redoToday(){ REPLAY_ID=null; LAST_GRADE=null; TESTRES=null; SESSION={q:shuffle(rng(newSeed()),S.todayIds.slice())}; showCard(); }
@@ -1852,6 +1899,7 @@ function showCard(){
   if(rollDay()) store.set(SKEY,S); renderStats(); if(curAnim) curAnim.stop=true; cardShownAt=performance.now(); setTimeout(()=>document.querySelectorAll('#card .answerbar').forEach(f=>{ const i=f.querySelector('mny-ans'); const u=()=>f.classList.toggle('empty',!i.value.trim()); i.addEventListener('input',u); u(); }),0); setTimeout(()=>{ if(KBD_DESK()&&(location.hash===''||location.hash==='#revisions')) focusAns(); },60);
   const el=document.getElementById('card'); const id=nextCard(); el.classList.remove('wcard','donecard','intro'); el.style.marginTop='';
   { const vr=document.getElementById('v-revisions'); vr.classList.toggle('busy',!!id); vr.classList.toggle('sess',!!SESSION); if(id) fitStage(); }
+  if(id&&!SESSION&&!REPLAY_ID&&RELN>=REL_EVERY){ const ws=relierWords(rng(newSeed())); if(ws){ RELN=0; showRelier(el,ws); return; } }
   if(!id){ const t=S.todayIds.length; const now=Date.now(); const dd=(S.days||{})[today()]||[0,0]; const nd=reviewDays().size, fresh=checkStamps();
     const words=[...new Set(S.todayIds.map(i=>i.slice(2)))].filter(w=>WMAP[w]);
     el.innerHTML=`<h2>${tr('Terminé','All done')} <span class="jp">お疲れ様</span></h2>
@@ -2817,6 +2865,7 @@ addEventListener('hashchange',route);
 // ---------- small toast
 function toast(msg){ const d=document.createElement('div'); d.className='toast'; d.setAttribute('role','status'); d.textContent=msg; document.body.appendChild(d); requestAnimationFrame(()=>d.classList.add('in')); setTimeout(()=>{ d.classList.remove('in'); setTimeout(()=>d.remove(),400); },3200); }
 __LEARNING__
+__RELIER__
 const BUILD='__BUILD__';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache

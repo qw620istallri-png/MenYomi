@@ -10,6 +10,7 @@ Site : https://qw620istallri-png.github.io/MenYomi/
 - `src/scheduler.js` : planificateur FSRS et journée d’étude à 4 h locales.
   `menus.js` : génération des menus ; `carnet.js` : carnet et réglages.
   `rest.js` : politique de veille et verrou d’écran ; `idle-screen.js` : rendu des dessins au repos.
+  `relier.js` : manches « Relier » (écriture, romaji et sens) glissées dans les révisions.
 - `src/data.json` et `src/kanji.json` : données de tracés, dictionnaire et explications
   conservées depuis l’application livrée. `menudata.py` reste la source du vocabulaire.
 

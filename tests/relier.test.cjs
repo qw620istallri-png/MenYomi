@@ -1,0 +1,27 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const code=fs.readFileSync('src/relier.js','utf8');
+const page=fs.readFileSync('index.html','utf8');
+const data=JSON.parse(page.split(/\r?\n/).find(l=>l.startsWith('const DATA = ')).slice(13).replace(/;\s*$/,''));
+// Matching rounds are pure enough to run without a browser: the context stubs scheduling and storage.
+function ctx(learned,due=[]){
+  const now=1e12,cards={};learned.forEach(w=>{cards['r:'+w]={reps:2,due:due.includes(w)?now-1:now+864e5,introduced:1};});
+  const logged=[];const c={WORDS:data.words,S:{cards,todayIds:[]},CARDS:data.words.map(w=>'r:'+w[0]),hasKanji:w=>/[一-鿿]/.test(w),isPhrase:()=>false,isKanji:ch=>/[一-鿿〇]/.test(ch),toRomaji:s=>s,
+    schedule:(card,g)=>({...card,due:g?now+3*864e5:now,g}),store:{set(){}},SKEY:'t',logDay:(ok,id)=>logged.push([id,ok]),lsGet:()=>null,lsSet(){},now,logged};
+  vm.createContext(c);vm.runInContext(code,c);return c;
+}
+const rand=()=>{let s=7;return()=>(s=s*16807%2147483647)/2147483647;};
+test('a round needs four learned words with kanji',()=>{
+  const c=ctx(['焼物','揚物','飲物']);assert.equal(c.relierWords(rand(),c.now),null);
+});
+test('a due word anchors the round and look-alikes sharing its kanji join it',()=>{
+  const c=ctx(['焼物','揚物','飲物','巻物','定食','軽食','刺身','甘味'],['揚物']);
+  const ws=c.relierWords(rand(),c.now).map(w=>w[0]);
+  assert.equal(ws.length,4);assert.equal(ws[0],'揚物');assert.equal(new Set(ws).size,4);
+  assert.ok(ws.filter(w=>w.includes('物')).length>=3,ws.join());
+});
+test('clean matches review due cards, words confused twice are relearned',()=>{
+  const c=ctx(['焼物','揚物','飲物','巻物'],['焼物','揚物']);const ws=['焼物','揚物','飲物','巻物'].map(w=>data.words.find(x=>x[0]===w));
+  c.relierResult(ws,[0,2,1,0],c.now);
+  assert.equal(c.S.cards['r:焼物'].g,2);assert.equal(c.S.cards['r:揚物'].g,0);assert.equal(c.S.cards['r:飲物'].g,undefined);assert.equal(c.S.cards['r:巻物'].g,undefined);
+  assert.deepEqual(c.logged,[['r:焼物',true],['r:揚物',false]]);assert.equal(c.S.cards['r:焼物'].introduced,1);
+});
