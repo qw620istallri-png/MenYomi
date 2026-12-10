@@ -962,10 +962,7 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 .stland{animation:stland .42s cubic-bezier(.3,.7,.3,1) both}
 @media (prefers-reduced-motion:reduce){.stland{animation:none}}
 /* matching rounds (relier): chits to tap in trios, or tags to hang under the strips of a wooden wall menu */
-#card .rel{--rl0:#f3dc6e;--rl1:#a9d4ec;--rl2:#f2b3bf;--rl3:#b3dfbf;--cink:#1b1814;margin-top:4px}
-#card .reldots{display:flex;gap:6px;margin-left:auto}
-#card .reldots i{width:26px;height:26px;border:2px solid var(--rule);display:grid;place-items:center;font:600 15px var(--f-jp);font-style:normal;color:#fffaf1;transition:background .3s}
-#card .reldots i.on{background:var(--acc);border-color:var(--acc)}
+#card .rel{margin-top:0;--rl0:#f3dc6e;--rl1:#a9d4ec;--rl2:#f2b3bf;--rl3:#b3dfbf;--cink:#1b1814;margin-top:4px}
 #card .relcols{display:grid;gap:9px}
 #card .relcol{display:grid;gap:9px;align-content:start}
 #card .relhd{justify-self:center;width:34px;height:34px;display:grid;place-items:center;background:var(--rule);color:var(--paper);font:600 21px var(--f-jp);transform:rotate(-2deg)}
@@ -975,7 +972,11 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 #card .reltile.r{font:500 16px var(--f-body)}
 #card .reltile.m{font:400 15px/1.2 var(--f-body)}
 #card .reltile.sel{background-color:var(--lime);transform:translate(-2px,-3px) rotate(var(--rot,0deg));box-shadow:4px 5px 0 var(--cink)}
-#card .reltile.done{cursor:default;box-shadow:none;background-color:var(--tint)}
+#card .reltile.linked{background-color:var(--tint)}
+#card .rel.shown .reltile{background-color:var(--tint);cursor:default;box-shadow:none}
+#card .reltile.bad{outline:3px solid var(--bad);outline-offset:-1px}
+#card .reltag.bad{background-color:#f2a596;box-shadow:inset 0 0 0 3px var(--bad)}
+#card .reltile.done{cursor:default;box-shadow:none}
 #card :is(.reltile,.reltag,.reltz).no{animation:relno .36s}
 #card .reltile.no{border-color:var(--bad)}
 @keyframes relno{25%{translate:-5px 0}50%{translate:4px 0}75%{translate:-2px 0}}

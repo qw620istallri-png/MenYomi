@@ -13,39 +13,48 @@ function relierWords(r,now=Date.now()){ const L=relLearned(); if(L.length<4) ret
   const out=[anchor];
   for(const w of L.filter(w=>w!==anchor).sort((a,b)=>sc.get(b)-sc.get(a))){ if(out.some(o=>o[2]===w[2]||o[1]===w[1]||relRo(o)===relRo(w))) continue; out.push(w); if(out.length===4) break; }
   return out.length===4? out : null; }
-// a word matched without a slip counts as a good review of its due cards; a word confused twice comes back to be relearned
-function relierResult(words,errs,now=Date.now()){ const done=[];
-  words.forEach((w,i)=>{ const ids=['r:'+w[0],'m:'+w[0]].filter(id=>S.cards[id]);
-    if(errs[i]>=2){ const id=S.cards['m:'+w[0]]?'m:'+w[0]:'r:'+w[0]; S.cards[id]={...schedule(S.cards[id],0),introduced:S.cards[id].introduced}; done.push([id,false]); }
-    else if(!errs[i]) ids.filter(id=>S.cards[id].due<=now).forEach(id=>{ S.cards[id]={...schedule(S.cards[id],2),introduced:S.cards[id].introduced}; done.push([id,true]); }); });
+// checked once everything is placed: a word linked right counts as a good review of its due cards,
+// a wrong reading sends its reading card back to be relearned, a wrong meaning its meaning card (or the reading card when it has none)
+function relierResult(words,rBad,mBad,now=Date.now()){ const done=[];
+  words.forEach((w,i)=>{ const lapse=new Set(); if(rBad[i]) lapse.add('r:'+w[0]); if(mBad[i]) lapse.add(S.cards['m:'+w[0]]?'m:'+w[0]:'r:'+w[0]);
+    const ids=lapse.size? [...lapse].filter(id=>S.cards[id]) : ['r:'+w[0],'m:'+w[0]].filter(id=>S.cards[id]&&S.cards[id].due<=now);
+    ids.forEach(id=>{ S.cards[id]={...schedule(S.cards[id],lapse.size?0:2),introduced:S.cards[id].introduced}; done.push([id,!lapse.size]); }); });
   done.forEach(([id,ok])=>{ if(S.cards[id].introduced===undefined) delete S.cards[id].introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(ok,id); } });
   store.set(SKEY,S); return done; }
 function relierKind(){ const k=lsGet('menyomi.relk')==='A'?'C':'A'; lsSet('menyomi.relk',k); return k; }
 function showRelier(el,words,kind=relierKind()){
-  const r=rng(newSeed()), shuf=a=>shuffle(r,a.slice()), errs=[0,0,0,0]; let found=0;
+  const r=rng(newSeed()), shuf=a=>shuffle(r,a.slice()), rBad=[0,0,0,0], mBad=[0,0,0,0];
   const COL={w:'字',r:'読',m:'意'}, txt=(k,i)=>k==='r'?relRo(words[i]):words[i][2], rot=()=>((r()-.5)*2.4).toFixed(2)+'deg';
-  el.innerHTML=`<div class="cardhead"><span class="pill">${tr('Relier','Match')}</span><span class="reldots" aria-hidden="true">${words.map(()=>'<i></i>').join('')}</span></div><div class="rel rel-${kind}" id="relb"></div><div class="relend" id="relend" hidden></div>`;
-  const box=el.querySelector('#relb'), dots=[...el.querySelectorAll('.reldots i')], paper=`url(${surfaceURL('washi')})`;
+  el.innerHTML=`<div class="rel rel-${kind}" id="relb"></div><div class="relend" id="relend" hidden></div>`;
+  const box=el.querySelector('#relb'), end=el.querySelector('#relend'), paper=`url(${surfaceURL('washi')})`; let checked=false;
   const stamp=(host,i)=>{ const s=stampCanvas('正',{size:PHONE()?32:38,seed:77+i*13,rot:-.3+r()*.25,font:1,kf:.58}); s.classList.add('relst','stland'); host.appendChild(s); };
-  const hit=i=>{ dots[found].classList.add('on'); dots[found].textContent='正'; found++; buzz(true);
-    if(found<4) return; relierResult(words,errs); const n=errs.filter(Boolean).length, end=el.querySelector('#relend');
-    end.hidden=false; end.innerHTML=`<p>4 / 4<small>${n?tr(`${n} mot${n>1?'s':''} confondu${n>1?'s':''}`,`${n} word${n>1?'s':''} mixed up`):tr('sans erreur','no mistakes')}</small></p><button class="btn k" id="relgo">${tr('Suivant','Next')} <span aria-hidden="true">→</span></button>`;
+  const shake=e=>{ e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); setTimeout(()=>e.classList.remove('no'),700); };
+  // the check button shows up only once every link is placed, so the last word is never filled in by elimination alone
+  const ready=on=>{ if(checked) return; end.hidden=!on; if(on&&!end.querySelector('#relchk')){ end.innerHTML=`<span></span><button class="btn k" id="relchk">${tr('Vérifier','Check')}</button>`; end.querySelector('#relchk').onclick=check; } };
+  const finish=()=>{ relierResult(words,rBad,mBad); const ok=words.filter((_,i)=>!rBad[i]&&!mBad[i]).length; buzz(ok===4);
+    end.hidden=false; end.innerHTML=`<p>${ok} / 4<small>${ok===4?tr('sans erreur','no mistakes'):tr(`${4-ok} à revoir`,`${4-ok} to review`)}</small></p><button class="btn k" id="relgo">${tr('Suivant','Next')} <span aria-hidden="true">→</span></button>`;
     const go=end.querySelector('#relgo'); go.onclick=()=>swapCard(); go.focus({preventScroll:true}); };
-  const miss=(els,idx)=>{ new Set(idx).forEach(i=>errs[i]++); els.forEach(e=>{ e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); setTimeout(()=>e.classList.remove('no'),700); }); buzz(false); };
   const ink=(cv,i,o)=>{ const W=o.W, H=o.H, n=[...words[i][0]].length, v=o.v; const size=Math.floor(v? Math.min(W*.74,H*.86/(n*.95+.3)) : Math.min(H*.7,W*.88/(n*.95+.3)));
     textCanvas(cv,words[i][0],{seed:newSeed(),writer:makeWriter(rng(newSeed()),pick(r,['kaisho','hurry','gyosho']),'brush'),size:Math.max(18,size),vertical:v,surface:o.surface||'washi',transparent:!o.surface,pad:.12,minW:o.minW,minH:o.minH,valign:o.surface?'start':undefined}); };
+  let check;
   if(kind==='A'){
     const ords=[['w','r','m'],['m','w','r'],['r','m','w']], ord=ords[Math.floor(r()*3)], wd={w:'.72fr',r:'1.1fr',m:'1.2fr'};
     box.innerHTML=`<div class="relcols" style="grid-template-columns:${ord.map(k=>`minmax(0,${wd[k]})`).join(' ')}">${ord.map(k=>`<div class="relcol"><b class="relhd" lang="ja">${COL[k]}</b>${shuf([0,1,2,3]).map(i=>`<button class="reltile ${k}" data-c="${k}" data-i="${i}" style="--rot:${rot()};background-image:${paper}"${k==='w'?` lang="ja" aria-label="${esc(words[i][0])}"`:''}>${k==='w'?'<canvas></canvas>':esc(txt(k,i))}</button>`).join('')}</div>`).join('')}</div>`;
     requestAnimationFrame(()=>box.querySelectorAll('.reltile.w').forEach(t=>ink(t.querySelector('canvas'),+t.dataset.i,{W:t.clientWidth-8,H:t.clientHeight-8,v:PHONE()||t.clientHeight>t.clientWidth*1.1})));
-    const pickd={};
-    box.onclick=e=>{ const t=e.target.closest('.reltile'); if(!t||t.classList.contains('done')) return; const k=t.dataset.c;
+    const pickd={}, trios=[null,null,null,null], tile=(k,i)=>box.querySelector(`.reltile[data-c="${k}"][data-i="${i}"]`);
+    const unlink=s=>{ Object.values(trios[s]).forEach(t=>{ t.classList.remove('linked'); t.style.removeProperty('--tint'); delete t.dataset.t; }); trios[s]=null; };
+    box.onclick=e=>{ const t=e.target.closest('.reltile'); if(!t||checked) return; const k=t.dataset.c;
+      if(t.dataset.t){ unlink(+t.dataset.t); ready(false); return; }
       if(pickd[k]===t){ t.classList.remove('sel'); delete pickd[k]; return; }
       if(pickd[k]) pickd[k].classList.remove('sel'); pickd[k]=t; t.classList.add('sel'); if(Object.keys(pickd).length<3) return;
-      const sel=Object.values(pickd), idx=sel.map(x=>+x.dataset.i); sel.forEach(x=>x.classList.remove('sel'));
-      if(idx.every(i=>i===idx[0])){ sel.forEach(x=>{ x.classList.add('done'); x.style.setProperty('--tint',`var(--rl${found})`); }); stamp(pickd.m,found); hit(idx[0]); }
-      else miss(sel,idx);
-      Object.keys(pickd).forEach(k=>delete pickd[k]); };
+      const s=trios.indexOf(null); trios[s]={...pickd}; Object.values(pickd).forEach(x=>{ x.classList.remove('sel'); x.classList.add('linked'); x.dataset.t=s; x.style.setProperty('--tint',`var(--rl${s})`); });
+      Object.keys(pickd).forEach(k=>delete pickd[k]); ready(!trios.includes(null)); };
+    check=()=>{ checked=true; end.hidden=true;
+      trios.forEach((tr3,s)=>{ const i=+tr3.w.dataset.i; rBad[i]=+(+tr3.r.dataset.i!==i); mBad[i]=+(+tr3.m.dataset.i!==i);
+        if(!rBad[i]&&!mBad[i]){ Object.values(tr3).forEach(x=>x.classList.add('done')); stamp(tr3.m,s); }
+        else [rBad[i]&&tr3.r,mBad[i]&&tr3.m].filter(Boolean).forEach(x=>{ x.classList.add('bad'); shake(x); }); });
+      // then every tile takes the colour of its own word, so the right links read at a glance
+      setTimeout(()=>{ trios.forEach((tr3,s)=>{ const i=+tr3.w.dataset.i; ['r','m'].forEach(k=>tile(k,i).style.setProperty('--tint',`var(--rl${s})`)); }); box.classList.add('shown'); finish(); },rBad.some(Boolean)||mBad.some(Boolean)?900:300); };
     return; }
   // C · the wall: strips are written on paper pinned to a wooden board, tags wait on the counter below
   const order=shuf([0,1,2,3]), tags=shuf([0,1,2,3].flatMap(i=>[['r',i],['m',i]]));
@@ -53,19 +62,28 @@ function showRelier(el,words,kind=relierKind()){
     <div class="reltray">${tags.map(([k,i])=>`<button class="reltag ${k}" data-c="${k}" data-i="${i}" style="--rot:${rot()};background-image:${paper}">${esc(txt(k,i))}</button>`).join('')}</div>`;
   requestAnimationFrame(()=>{ const wall=box.querySelector('.relwall'), wc=box.querySelector('.relwood'); wc.width=wall.clientWidth*DPR; wc.height=wall.clientHeight*DPR; fillSurface(wc.getContext('2d'),'wood',wc.width,wc.height);
     box.querySelectorAll('.reltz').forEach(z=>ink(z.querySelector('canvas'),+z.parentElement.dataset.i,{W:z.clientWidth,H:z.clientHeight-26,v:true,surface:'kinari',minW:z.clientWidth,minH:z.clientHeight})); });
+  const tray=box.querySelector('.reltray'), slots=[...box.querySelectorAll('.relslot')];
   let drag=null, sel=null, ghost=null, hot=null;
   const slotAt=(x,y)=>{ const e=document.elementFromPoint(x,y); return e&&e.closest('#relb .relslot'); };
-  const place=(tag,slot)=>{ if(!slot||slot.querySelector('.reltag')) return; if(slot.dataset.c!==tag.dataset.c){ tag.classList.remove('no'); void tag.offsetWidth; tag.classList.add('no'); return; }
-    if(slot.dataset.i!==tag.dataset.i){ miss([tag],[+tag.dataset.i,+slot.dataset.i]); return; }
-    slot.textContent=''; slot.classList.add('full'); slot.appendChild(tag); tag.classList.remove('sel'); tag.classList.add('on'); tag.tabIndex=-1;
-    const st=slot.parentElement; if(st.querySelectorAll('.reltag').length===2){ const z=st.querySelector('.reltz'); z.classList.add('done'); z.style.setProperty('--tint',`var(--rl${found})`); stamp(z,found); hit(+st.dataset.i); } };
-  box.onpointerdown=e=>{ const t=e.target.closest('.reltray .reltag'); if(!t) return; drag={t,x:e.clientX,y:e.clientY,moved:false}; t.setPointerCapture(e.pointerId); };
+  const toTray=tag=>{ const sl=tag.parentElement; tray.appendChild(tag); tag.classList.remove('sel'); if(sl&&sl.classList.contains('relslot')){ sl.classList.remove('full'); sl.textContent=COL[sl.dataset.c]; } };
+  const placed=()=>ready(slots.every(s=>s.querySelector('.reltag')));
+  const place=(tag,slot)=>{ if(!slot||slot===tag.parentElement) return; if(slot.dataset.c!==tag.dataset.c){ shake(tag); return; }
+    const old=slot.querySelector('.reltag'); if(old) toTray(old); if(tag.parentElement.classList.contains('relslot')) toTray(tag);
+    slot.textContent=''; slot.classList.add('full'); slot.appendChild(tag); tag.classList.remove('sel'); placed(); };
+  box.onpointerdown=e=>{ const t=e.target.closest('.reltag'); if(!t||checked) return; drag={t,x:e.clientX,y:e.clientY,moved:false}; t.setPointerCapture(e.pointerId); };
   box.onpointermove=e=>{ if(!drag) return; if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){ drag.moved=true; ghost=drag.t.cloneNode(true); ghost.classList.add('relghost'); document.body.appendChild(ghost); drag.t.style.opacity='.25'; }
-    if(!drag.moved) return; ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; const s=slotAt(e.clientX,e.clientY); if(s!==hot){ if(hot) hot.classList.remove('hot'); hot=s&&!s.querySelector('.reltag')?s:null; if(hot) hot.classList.add('hot'); } };
+    if(!drag.moved) return; ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; const s=slotAt(e.clientX,e.clientY); if(s!==hot){ if(hot) hot.classList.remove('hot'); hot=s; if(hot) hot.classList.add('hot'); } };
   const stop=()=>{ if(ghost) ghost.remove(); ghost=null; if(hot) hot.classList.remove('hot'); hot=null; if(drag) drag.t.style.opacity=''; };
-  box.onpointerup=e=>{ const sl=e.target.closest('.relslot');
+  box.onpointerup=e=>{ if(checked) return; const sl=e.target.closest('.relslot');
     if(!drag){ if(sl&&sel){ const t=sel; sel=null; place(t,sl); } return; }
-    const d=drag; stop(); drag=null; const moved=d.moved; if(moved){ place(d.t,slotAt(e.clientX,e.clientY)); return; }
+    const d=drag; stop(); drag=null;
+    if(d.moved){ const s=slotAt(e.clientX,e.clientY); if(s) place(d.t,s); else if(d.t.parentElement!==tray){ toTray(d.t); placed(); } return; }
+    if(d.t.parentElement!==tray){ toTray(d.t); placed(); return; }
     if(sel===d.t){ sel=null; d.t.classList.remove('sel'); } else { if(sel) sel.classList.remove('sel'); sel=d.t; d.t.classList.add('sel'); } };
   box.onpointercancel=()=>{ stop(); drag=null; };
+  check=()=>{ checked=true; end.hidden=true; const wrong=[];
+    slots.forEach(s=>{ const t=s.querySelector('.reltag'), i=+s.dataset.i; t.classList.add('on'); if(+t.dataset.i!==i){ (s.dataset.c==='r'?rBad:mBad)[i]=1; t.classList.add('bad'); shake(t); wrong.push(t); } });
+    box.querySelectorAll('.relstrip').forEach((st,s)=>{ const i=+st.dataset.i; if(!rBad[i]&&!mBad[i]){ const z=st.querySelector('.reltz'); z.classList.add('done'); z.style.setProperty('--tint',`var(--rl${s})`); stamp(z,s); } });
+    // wrong tags then move to where they belong, still marked
+    setTimeout(()=>{ wrong.forEach(t=>{ const s=box.querySelector(`.relslot[data-c="${t.dataset.c}"][data-i="${t.dataset.i}"]`); s.textContent=''; s.appendChild(t); }); finish(); },wrong.length?1000:300); };
 }

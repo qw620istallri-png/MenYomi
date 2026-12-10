@@ -19,9 +19,10 @@ test('a due word anchors the round and look-alikes sharing its kanji join it',()
   assert.equal(ws.length,4);assert.equal(ws[0],'揚物');assert.equal(new Set(ws).size,4);
   assert.ok(ws.filter(w=>w.includes('物')).length>=3,ws.join());
 });
-test('clean matches review due cards, words confused twice are relearned',()=>{
+test('right links review due cards, a wrong reading or meaning sends that card back',()=>{
   const c=ctx(['焼物','揚物','飲物','巻物'],['焼物','揚物']);const ws=['焼物','揚物','飲物','巻物'].map(w=>data.words.find(x=>x[0]===w));
-  c.relierResult(ws,[0,2,1,0],c.now);
-  assert.equal(c.S.cards['r:焼物'].g,2);assert.equal(c.S.cards['r:揚物'].g,0);assert.equal(c.S.cards['r:飲物'].g,undefined);assert.equal(c.S.cards['r:巻物'].g,undefined);
-  assert.deepEqual(c.logged,[['r:焼物',true],['r:揚物',false]]);assert.equal(c.S.cards['r:焼物'].introduced,1);
+  c.S.cards['m:飲物']={reps:1,due:c.now+864e5,introduced:2};
+  c.relierResult(ws,[0,1,0,0],[0,0,1,0],c.now);
+  assert.equal(c.S.cards['r:焼物'].g,2);assert.equal(c.S.cards['r:揚物'].g,0);assert.equal(c.S.cards['m:飲物'].g,0);assert.equal(c.S.cards['r:飲物'].g,undefined);assert.equal(c.S.cards['r:巻物'].g,undefined);
+  assert.deepEqual(c.logged,[['r:焼物',true],['r:揚物',false],['m:飲物',false]]);assert.equal(c.S.cards['r:焼物'].introduced,1);
 });
