@@ -187,7 +187,7 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
   <div class="foot"><div class="who"><b>MENYOMI</b><span class="jp" lang="ja">めん読み</span><span>${tr('Fait par','Made by')} <u>${tr('Charles « istallri »','Charles “istallri”')}</u></span></div>
    <details><summary>${tr('Crédits','Credits')}</summary><ul>
    <li>${tr('Tracés','Strokes')} : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, CC BY-SA 3.0</li><li>${tr('Sens et lectures','Meanings and readings')} : KANJIDIC2 (EDRDG), CC BY-SA 4.0</li>
-   <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
+   <li>Plamondon, Sigma-Lognormal ; Berio, Fol Leymarie, Plamondon, IGS 2017</li><li>${tr('Lumière inspirée de','Light inspired by')} sunlit (Jacky Zhao)</li><li>${tr('Voix','Voices')} : VOICEVOX:No.7, VOICEVOX Nemo</li><li>${tr('Photos des plats','Dish photos')} : Wikimedia Commons, <button type="button" class="linkbtn" id="phcredbtn">${tr('auteurs et licences','authors and licences')}</button></li><li>Archivo, IBM Plex Mono, Zen Kaku Gothic New, Klee One, Yomogi (OFL)</li></ul></details>
    <span class="mono" style="font-size:14px">Version __BUILD__</span></div></div>`;
   const B=document.getElementById('dlgbody'); { const mm=B.querySelector('.mini'), got=SHOPS.filter(s=>(S.stamps||{})[s[0]]).sort((a,b)=>S.stamps[b[0]]-S.stamps[a[0]]).slice(0,3);
     if(got.length) got.forEach(s=>mm.appendChild(shopStamp(s,44))); else mm.innerHTML='<span class="e" lang="ja">帳</span>'; }
@@ -199,5 +199,5 @@ document.getElementById('credbtn').onclick=()=>{ document.getElementById('dlgslo
   { const ak=B.querySelector('#awakecb'); if(ak) ak.onchange=e=>{ lsSet('menyomi.eveil',e.target.checked?'1':'0'); dispatchEvent(new Event('menyomi:restchange')); }; }
   B.querySelector('#sndcb').onchange=e=>{ lsSet('menyomi.snd',e.target.checked?'1':'0'); if(e.target.checked) playFx(true); };
   { const vb=B.querySelector('#vibcb'); if(vb) vb.onchange=e=>{ lsSet('menyomi.vib',e.target.checked?'1':'0'); if(e.target.checked) try{ navigator.vibrate(18); }catch(err){} }; }
-  { const h=B.querySelector('#synchost'); renderSync(h); const un=SYNC.sub(()=>renderSync(h)); dlg.addEventListener('close',un,{once:true}); } B.querySelector('#otour').onclick=()=>{ dlg.close(); openTour(); }; dlg.showModal(); };
+  { const h=B.querySelector('#synchost'); renderSync(h); const un=SYNC.sub(()=>renderSync(h)); dlg.addEventListener('close',un,{once:true}); } B.querySelector('#otour').onclick=()=>{ dlg.close(); openTour(); }; { const pb=B.querySelector('#phcredbtn'); if(pb) pb.onclick=photoCredits; } dlg.showModal(); };
 

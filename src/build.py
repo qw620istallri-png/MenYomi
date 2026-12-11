@@ -9,6 +9,21 @@ import urllib.parse
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
+def photo_table(menu):
+    """word -> [file id, author, licence, Commons file]; spellings of the same dish share its photo."""
+    path = HERE / 'photos.json'
+    if not path.exists():
+        return {}
+    table = {w: [p['id'], p.get('author', ''), p.get('licence', ''), p['file']]
+             for w, p in json.loads(path.read_text(encoding='utf-8')).items() if (ROOT / 'photos' / (p['id'] + '.webp')).exists()}
+    for new, old in menu['CANON'].items():
+        if new in table: table.setdefault(old, table[new])
+        elif old in table: table.setdefault(new, table[old])
+    for word, forms in menu['VARIANTS'].items():
+        for form, _ in forms:
+            if word in table and form in menu['W']: table.setdefault(form, table[word])
+    return dict(sorted(table.items()))
+
 def render():
     template = (HERE / 'template.html').read_text(encoding='utf-8')
     data = json.loads((HERE / 'data.json').read_text(encoding='utf-8'))
@@ -32,8 +47,9 @@ def render():
     values = {'DATA': data, 'K': json.loads((HERE / 'kanji.json').read_text(encoding='utf-8')), 'EN': {k: en[v] for k, v in dict(w='W_EN', k='K_EN', rad='RAD_EN', fro='FRO_EN', types='TYPES_EN').items()}, 'EXPL': explanations['X'], 'NX': explanations['NX'], 'PARTS': runpy.run_path(str(HERE / 'parts.py'))['P'], 'SEASONS': seasons(data), 'TZ': json.loads((HERE / 'tz.json').read_text(encoding='utf-8')), 'VOICE': json.loads((HERE / 'voice' / 'voice.json').read_text(encoding='utf-8'))}
     for key, value in values.items():
         template = template.replace('__' + key + '__', json.dumps(value, ensure_ascii=False, separators=(',', ':')))
-    for key, filename in [('MENUS', 'menus.js'), ('CARNET', 'carnet.js'), ('IDLE_SCREEN', 'idle-screen.js'), ('REST', 'rest.js'), ('SCHEDULER', 'scheduler.js'), ('PROGRESS', 'progress.js'), ('LEARNING', 'learning.js'), ('RELIER', 'relier.js'), ('ORDRE', 'ordre.js'), ('AMBIENCE', 'ambience.js'), ('DOODLES', 'doodles.js')]:
+    for key, filename in [('MENUS', 'menus.js'), ('CARNET', 'carnet.js'), ('IDLE_SCREEN', 'idle-screen.js'), ('REST', 'rest.js'), ('SCHEDULER', 'scheduler.js'), ('PROGRESS', 'progress.js'), ('LEARNING', 'learning.js'), ('RELIER', 'relier.js'), ('ORDRE', 'ordre.js'), ('AMBIENCE', 'ambience.js'), ('DOODLES', 'doodles.js'), ('PHOTOS_JS', 'photos.js')]:
         template = template.replace('__' + key + '__', (HERE / filename).read_text(encoding='utf-8'))
+    template = template.replace('__PHOTODATA__', json.dumps(photo_table(menu), ensure_ascii=False, separators=(',', ':')))
     chars = ''.join(sorted(set(c for c in template if '\u3040' <= c <= '\u9fff') | set(data['kd'])))
     template = template.replace('__FONTTEXT__', urllib.parse.quote(chars))
     drawing_hash = hashlib.sha256()
@@ -42,6 +58,12 @@ def render():
             drawing_hash.update(asset.name.encode())
             drawing_hash.update(asset.read_bytes())
     drawing_version = drawing_hash.hexdigest()[:12]
+    photo_hash = hashlib.sha256()
+    for asset in sorted((ROOT / 'photos').glob('*.webp')):
+        photo_hash.update(asset.name.encode())
+        photo_hash.update(asset.read_bytes())
+    photo_version = photo_hash.hexdigest()[:12]
+    template += '<!-- photos: ' + photo_version + ' -->\n'  # photo files are named by content, so their cache never needs clearing
     template += '\n<!-- drawings: ' + drawing_version + ' -->\n'
     version = hashlib.sha256(template.encode()).hexdigest()[:10]
     template = template.replace('__BUILD__', '2 · ' + version)
