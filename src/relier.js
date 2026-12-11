@@ -29,8 +29,14 @@ function showRelier(el,words,kind=relierKind()){
   const box=el.querySelector('#relb'), end=el.querySelector('#relend'), paper=`url(${surfaceURL('washi')})`; let checked=false;
   const stamp=(host,i)=>{ const s=stampCanvas('正',{size:PHONE()?32:38,seed:77+i*13,rot:-.3+r()*.25,font:1,kf:.58}); s.classList.add('relst','stland'); host.appendChild(s); };
   const shake=e=>{ e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); setTimeout(()=>e.classList.remove('no'),700); };
-  // the check button shows up only once every link is placed, so the last word is never filled in by elimination alone
-  const ready=on=>{ if(checked) return; end.hidden=!on; if(on&&!end.querySelector('#relchk')){ end.innerHTML=`<span></span><button class="btn k" id="relchk">${tr('Vérifier','Check')}</button>`; end.querySelector('#relchk').onclick=check; } };
+  // nothing is checked before every link is placed, so the last word is never filled in by elimination alone
+  // once every link is placed the round checks itself, after a short beat so the last link is seen landing
+  const ready=on=>{ if(checked||!on) return; clearTimeout(box._chk); box._chk=setTimeout(()=>{ if(!checked&&complete()) check(); },matchMedia('(prefers-reduced-motion: reduce)').matches?0:350); };
+  let complete=()=>false;
+  // tiles glide to their new place (rows lined up by word after the check)
+  const regroup=(cols,order)=>{ const still=matchMedia('(prefers-reduced-motion: reduce)').matches, all=cols.flatMap(c=>[...c.querySelectorAll('.reltile')]), before=new Map(all.map(t=>[t,t.getBoundingClientRect()]));
+    cols.forEach(c=>order.forEach(i=>c.appendChild(c.querySelector(`.reltile[data-i="${i}"]`))));
+    if(!still) all.forEach(t=>{ const a=before.get(t), b=t.getBoundingClientRect(); if(a.top!==b.top||a.left!==b.left) t.animate([{translate:`${a.left-b.left}px ${a.top-b.top}px`},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'}); }); };
   const finish=()=>{ relierResult(words,rBad,mBad); const ok=words.filter((_,i)=>!rBad[i]&&!mBad[i]).length; buzz(ok===4);
     end.hidden=false; end.innerHTML=`<p>${ok} / 4<small>${ok===4?tr('sans erreur','no mistakes'):tr(`${4-ok} à revoir`,`${4-ok} to review`)}</small></p><button class="btn k" id="relgo">${tr('Suivant','Next')} <span aria-hidden="true">→</span></button>`;
     const go=end.querySelector('#relgo'); go.onclick=()=>swapCard(); go.focus({preventScroll:true}); };
@@ -49,12 +55,15 @@ function showRelier(el,words,kind=relierKind()){
       if(pickd[k]) pickd[k].classList.remove('sel'); pickd[k]=t; t.classList.add('sel'); if(Object.keys(pickd).length<3) return;
       const s=trios.indexOf(null); trios[s]={...pickd}; Object.values(pickd).forEach(x=>{ x.classList.remove('sel'); x.classList.add('linked'); x.dataset.t=s; x.style.setProperty('--tint',`var(--rl${s})`); });
       Object.keys(pickd).forEach(k=>delete pickd[k]); ready(!trios.includes(null)); };
+    complete=()=>!trios.includes(null);
     check=()=>{ checked=true; end.hidden=true;
       trios.forEach((tr3,s)=>{ const i=+tr3.w.dataset.i; rBad[i]=+(+tr3.r.dataset.i!==i); mBad[i]=+(+tr3.m.dataset.i!==i);
         if(!rBad[i]&&!mBad[i]){ Object.values(tr3).forEach(x=>x.classList.add('done')); stamp(tr3.m,s); }
         else [rBad[i]&&tr3.r,mBad[i]&&tr3.m].filter(Boolean).forEach(x=>{ x.classList.add('bad'); shake(x); }); });
       // then every tile takes the colour of its own word, so the right links read at a glance
-      setTimeout(()=>{ trios.forEach((tr3,s)=>{ const i=+tr3.w.dataset.i; ['r','m'].forEach(k=>tile(k,i).style.setProperty('--tint',`var(--rl${s})`)); }); box.classList.add('shown'); finish(); },rBad.some(Boolean)||mBad.some(Boolean)?900:300); };
+      // then every tile takes the colour of its own word and the columns line up, one word per row
+      setTimeout(()=>{ trios.forEach((tr3,s)=>{ const i=+tr3.w.dataset.i; ['r','m'].forEach(k=>tile(k,i).style.setProperty('--tint',`var(--rl${s})`)); }); box.classList.add('shown');
+        const cols=[...box.querySelectorAll('.relcol')], wcol=cols.find(c=>c.querySelector('.reltile.w')); regroup(cols,[...wcol.querySelectorAll('.reltile')].map(t=>t.dataset.i)); finish(); },rBad.some(Boolean)||mBad.some(Boolean)?900:300); };
     return; }
   // C · the wall: strips are written on paper pinned to a wooden board, tags wait on the counter below
   const order=shuf([0,1,2,3]), tags=shuf([0,1,2,3].flatMap(i=>[['r',i],['m',i]]));
@@ -66,7 +75,8 @@ function showRelier(el,words,kind=relierKind()){
   let drag=null, sel=null, ghost=null, hot=null;
   const slotAt=(x,y)=>{ const e=document.elementFromPoint(x,y); return e&&e.closest('#relb .relslot'); };
   const toTray=tag=>{ const sl=tag.parentElement; tray.appendChild(tag); tag.classList.remove('sel'); if(sl&&sl.classList.contains('relslot')){ sl.classList.remove('full'); sl.textContent=COL[sl.dataset.c]; } };
-  const placed=()=>ready(slots.every(s=>s.querySelector('.reltag')));
+  complete=()=>slots.every(s=>s.querySelector('.reltag'));
+  const placed=()=>ready(complete());
   const place=(tag,slot)=>{ if(!slot||slot===tag.parentElement) return; if(slot.dataset.c!==tag.dataset.c){ shake(tag); return; }
     const old=slot.querySelector('.reltag'); if(old) toTray(old); if(tag.parentElement.classList.contains('relslot')) toTray(tag);
     slot.textContent=''; slot.classList.add('full'); slot.appendChild(tag); tag.classList.remove('sel'); placed(); };
