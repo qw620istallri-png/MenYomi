@@ -104,7 +104,7 @@ add("""
 ぼんじり|ぼんじり|croupion
 軟骨|なんこつ|cartilage
 銀杏|ぎんなん|noix de ginkgo
-椎茸|しいたけ|shiitake
+椎茸|しいたけ|champignon shiitake
 鶏刺|とりさし|sashimi de poulet
 鶏雑炊|とりぞうすい|soupe de riz au poulet
 親子丼|おやこどん|bol de riz poulet et œuf

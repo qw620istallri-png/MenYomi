@@ -1030,6 +1030,8 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 .relghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-5deg) scale(1.06);filter:drop-shadow(4px 7px 0 rgba(0,0,0,.25))}
 #card .relend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:2px solid var(--rule)}
 #card .relend[hidden]{display:none}
+#card .relend .btn.auto{position:relative;overflow:hidden}#card .relend .btn.auto::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:100%;background:#121212;transform-origin:left;animation:autofill var(--automs,1.9s) linear .45s both}
+@media (prefers-reduced-motion:reduce){#card .relend .btn.auto::after{animation-duration:.01s}}
 #card .relend p{margin:0;font:900 28px/1 var(--f-disp);font-stretch:72%;text-transform:uppercase}
 #card .relend small{display:block;font:500 15px var(--f-body);text-transform:none;color:var(--mute);margin-top:4px}
 @media (min-width:700px){#card .reltile{min-height:86px}#card .reltile.r{font-size:17px}#card .reltile.m{font-size:16px}#card .reltz{height:220px}#card .relwall{gap:20px;padding:20px 20px 16px}#card .relcols,#card .relcol{gap:12px}}
@@ -1223,6 +1225,16 @@ const rdSay=x=>{ const t=String(x||'').replace(/[()\-.—]/g,'').split(/[・、,
 const sayBtn=(w,rd)=>`<button type="button" class="say" data-say="${esc(w)}" data-rd="${esc(rd||'')}" aria-label="${tr('Écouter','Listen')}" title="${tr('Écouter','Listen')}">${SPK}</button>`;
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-say]'); if(!b) return; e.preventDefault(); e.stopPropagation(); say(b.dataset.say.split('|'),b.dataset.rd,b); },true);
 const xp=w=>{ const e=EXPL[w]; return e?`<p class="xp">${esc(e[LANG==='en'?1:0])}</p>`:''; };
+// a meaning shown as a cue must not give the reading away: « raviolis grillés (gyoza) » is asked as « raviolis grillés »,
+// « shōchū (alcool distillé) » as « alcool distillé »
+const roFlat=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'').replace(/ou/g,'o').replace(/([aeiou])\1/g,'$1');
+function cueMeaning(w){ if(/graphie|forme ancienne/.test(w[2])) return String(w[2]); /* spelling cards: the note is the point */ const ro=roFlat(toRomaji(w[1])), hit=t=>{ const f=roFlat(t); return f.length>=3&&(ro.includes(f)||f.includes(ro)); }, same=t=>roFlat(t)===ro;
+  let m=String(w[2]); const kept=[]; m=m.replace(/\s*\(([^)]*)\)/g,(all,inner)=>{ if(hit(inner)) return ''; kept.push(inner); return all; }).trim();
+  const main=m.replace(/\s*\([^)]*\)/g,'').trim(); if(main&&kept.length===1&&same(main)&&!/graphie|forme/.test(kept[0])) return kept[0];
+  // « edamame, soja vert » → « soja vert », « algue nori » → « algue »: a part or a word that is exactly the reading goes
+  const parts=m.split(/,\s*/); if(parts.length>1&&parts.some(same)&&!parts.every(same)) m=parts.filter(x=>!same(x)).join(', ');
+  const words=m.split(' '); if(words.length>1&&words.some(same)&&!words.every(same)) m=words.filter(x=>!same(x)).join(' ');
+  return m||String(w[2]); }
 const LANG=(()=>{ let v=null; try{ v=localStorage.getItem('menyomi.lang'); }catch(e){} if(v==='en'||v==='fr') return v; const l=(navigator.languages&&navigator.languages[0])||navigator.language||'fr'; return /^fr\b/i.test(l)?'fr':'en'; })(); document.documentElement.lang=LANG; const tr=(fr,en)=>LANG==='en'?en:fr;
 if(LANG==='en'){ document.documentElement.lang='en'; document.title='Menyomi';
   document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en); document.querySelectorAll('[data-en-ph]').forEach(e=>e.placeholder=e.dataset.enPh); document.querySelectorAll('[data-en-al]').forEach(e=>{ e.setAttribute('aria-label',e.dataset.enAl); if(e.title) e.title=e.dataset.enAl; });
@@ -1859,7 +1871,7 @@ function redoToday(){ REPLAY_ID=null; LAST_GRADE=null; TESTRES=null; SESSION={q:
 function nextSet(){ TESTRES=null; S.extraNew+=S.newPer; store.set(SKEY,S); showCard(); }
 const PHONE=()=>matchMedia('(max-width:700px)').matches; const DESK=()=>matchMedia('(min-width:1000px)').matches;
 // a right answer moves on by itself with the suggested grade; a tap on the card keeps it on screen
-let autoT=null; function cancelAuto(){ clearTimeout(autoT); autoT=null; document.querySelectorAll('#card .grades .auto').forEach(b=>b.classList.remove('auto')); }
+let autoT=null; function cancelAuto(){ clearTimeout(autoT); autoT=null; document.querySelectorAll('#card .grades .auto,#card .relend .auto').forEach(b=>b.classList.remove('auto')); }
 // a click or tap anywhere (except on a grade or Next) pauses the auto-advance, to take time with the card
 addEventListener('pointerdown',e=>{ if(!autoT) return; const t=e.target; if(t&&t.closest&&t.closest('#card .grades button,#card .gonext')) return; cancelAuto(); },true);
 document.getElementById('card').addEventListener('pointerdown',e=>{ if(autoT&&!e.target.closest('.grades button')) cancelAuto(); });
@@ -1959,7 +1971,7 @@ function showCard(){
   if(kind==='h'){ showAbbr(el,id,key,isNew); return; }
   if(kind==='p'){ const w=WMAP[key];
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Inversée','Reverse')}</span></div>
-      <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(w[2])}</b></div>
+      <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Comment dit-on','How do you say')}</span><b>${esc(cueMeaning(w))}</b></div>
       <form class="answerbar" id="pform" autocomplete="off"><mny-ans id="pin" lang="ja" data-ph="${tr('romaji, kana ou kanji','romaji, kana or kanji')}" aria-label="${tr('Votre réponse','Your answer')}"></mny-ans><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="preveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div class="stage" id="pst" hidden><canvas id="pc"></canvas></div><div id="pans"></div>`;
     const reveal=(res,note='')=>{ const desk=DESK(); el.querySelector('#pform').querySelectorAll('mny-ans,button').forEach(x=>x.disabled=true); const a=el.querySelector('#pans');
