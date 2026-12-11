@@ -11,6 +11,7 @@ Site : https://qw620istallri-png.github.io/MenYomi/
   `menus.js` : génération des menus ; `carnet.js` : carnet et réglages.
   `rest.js` : politique de veille et verrou d’écran ; `idle-screen.js` : rendu des dessins au repos.
   `relier.js` : manches « Relier » (écriture, romaji et sens) glissées dans les révisions.
+  `ordre.js` : carte « Comment s’écrit » en version tuiles, remettre les kana et kanji du mot dans l’ordre.
 - `src/data.json` et `src/kanji.json` : données de tracés, dictionnaire et explications
   conservées depuis l’application livrée. `menudata.py` reste la source du vocabulaire.
 
