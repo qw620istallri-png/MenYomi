@@ -670,5 +670,419 @@
   "id": "3278a6933d67",
   "author": "Daderot",
   "licence": "Public domain"
+ },
+ "板わさ": {
+  "file": "Itawasa_by_jetalone_in_Tsukiji,_Tokyo.jpg",
+  "id": "e4c4c0bf127c",
+  "author": "jetalone",
+  "licence": "CC BY 2.0"
+ },
+ "緑茶": {
+  "file": "Green_tea_-_緑茶_-_Flickr_-_Kanko.jpg",
+  "id": "e6e76ca8d59a",
+  "author": "Kanko* from Nagasaki, Japan",
+  "licence": "CC BY 2.0"
+ },
+ "ほうじ茶": {
+  "file": "Houjicha.jpg",
+  "id": "1036357ef627",
+  "author": "FCartegnie",
+  "licence": "CC BY-SA 3.0"
+ },
+ "玄米茶": {
+  "file": "Genmaicha.jpg",
+  "id": "e03b0d5ec667",
+  "author": "Teabuzzed",
+  "licence": "Public domain"
+ },
+ "番茶": {
+  "file": "Shizuoka_bancha_-_second_infusion.jpg",
+  "id": "69a9548ebba2",
+  "author": "Difference engine",
+  "licence": "CC BY-SA 4.0"
+ },
+ "玉露": {
+  "file": "Gyokuro_img_0067.jpg",
+  "id": "820f772e9227",
+  "author": "Rama",
+  "licence": "CC BY-SA 2.0 fr"
+ },
+ "新茶": {
+  "file": "Shincha-2010.jpg",
+  "id": "716e8652626b",
+  "author": "Camw",
+  "licence": "CC BY-SA 3.0"
+ },
+ "茎茶": {
+  "file": "Kukicha-p1030752.jpg",
+  "id": "5d1132245ecf",
+  "author": "Rama",
+  "licence": "CC BY-SA 2.0 fr"
+ },
+ "麦茶": {
+  "file": "Boricha_(barley_tea).jpg",
+  "id": "a4cad98df87c",
+  "author": "국립국어원",
+  "licence": "CC BY-SA 2.0 kr"
+ },
+ "薄茶": {
+  "file": "Matcha_(5026245674).jpg",
+  "id": "a5af1aeb4ccc",
+  "author": "rumpleteaser from Nagoya, Japan",
+  "licence": "CC BY 2.0"
+ },
+ "濃茶": {
+  "file": "Bamboo_chasen_to_whisk_koicha_(15455038443).jpg",
+  "id": "798ee296e8f5",
+  "author": "T.Tseng",
+  "licence": "CC BY 2.0"
+ },
+ "大福": {
+  "file": "Daifuku_1.jpg",
+  "id": "0ec2bbe2babf",
+  "author": "Lyzzy",
+  "licence": "CC BY 2.5"
+ },
+ "最中": {
+  "file": "Kimonaka.jpg",
+  "id": "d91de551e64f",
+  "author": "nyanya",
+  "licence": "CC BY-SA 3.0"
+ },
+ "羊羹": {
+  "file": "Imo-yōkan_001.jpg",
+  "id": "64cfca0acd3e",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "わらび餅": {
+  "file": "Kurumi_mochi.jpg",
+  "id": "755586744a3a",
+  "author": "Tomomarusan",
+  "licence": "CC BY 2.5"
+ },
+ "抹茶アイス": {
+  "file": "Matcha_ice_cream_001.jpg",
+  "id": "ffd085b40a70",
+  "author": "City Foodsters",
+  "licence": "CC BY 2.0"
+ },
+ "コーヒー": {
+  "file": "A_small_cup_of_coffee.JPG",
+  "id": "08f33cb86bb7",
+  "author": "Julius Schorzman",
+  "licence": "CC BY-SA 2.0"
+ },
+ "エスプレッソ": {
+  "file": "Espresso_BW_1.jpg",
+  "id": "72970087464d",
+  "author": "Berthold Werner",
+  "licence": "Public domain"
+ },
+ "アメリカーノ": {
+  "file": "Hokitika_Cheese_and_Deli,_Hokitika_(3526706594).jpg",
+  "id": "b7568e9e6fd4",
+  "author": "Ewan Munro from London, UK",
+  "licence": "CC BY-SA 2.0"
+ },
+ "カフェオレ": {
+  "file": "Café_au_lait.jpg",
+  "id": "692ed43162c2",
+  "author": "Tim Boyd from Brooklyn",
+  "licence": "CC BY 2.0"
+ },
+ "カプチーノ": {
+  "file": "Roma_-_Cappuccini_al_caffè_Tazza_d'Oro.jpg",
+  "id": "b7f78c27e8c4",
+  "author": "Original: Blackcat / Derivative work: Danyele",
+  "licence": "CC BY-SA 4.0"
+ },
+ "カフェモカ": {
+  "file": "Mocha.jpg",
+  "id": "3c8fdcb6327c",
+  "author": "Million Moments",
+  "licence": "CC BY 3.0"
+ },
+ "アイスコーヒー": {
+  "file": "Japanese_iced_coffee_-_01.jpg",
+  "id": "6bfdb066a1ff",
+  "author": "Quercus acuta",
+  "licence": "CC BY-SA 4.0"
+ },
+ "スコーン": {
+  "file": "Lemon_Scones_(6849625315).jpg",
+  "id": "8a0d5f446871",
+  "author": "Benson Kua from Toronto, Canada",
+  "licence": "CC BY-SA 2.0"
+ },
+ "ベーグル": {
+  "file": "Bagel-Plain-Alt.jpg",
+  "id": "513fc597dccc",
+  "author": "Evan-Amos",
+  "licence": "Public domain"
+ },
+ "クロワッサン": {
+  "file": "Croissants_au_beurre_(18953292873).jpg",
+  "id": "2c8b4660eefc",
+  "author": "Herry Wibisono (herryway)",
+  "licence": "CC0"
+ },
+ "ドーナツ": {
+  "file": "Doughnut.jpg",
+  "id": "1e6ef7b5c7a5",
+  "author": "Angeldm",
+  "licence": "CC BY-SA 3.0"
+ },
+ "苺": {
+  "file": "Erdbeerschalen_Viktualienmarkt_München.jpg",
+  "id": "3627dd52172e",
+  "author": "Thomas Wolf, www.foto-tw.de",
+  "licence": "CC BY-SA 3.0 de"
+ },
+ "ショートケーキ": {
+  "file": "ツョートケーキ.jpg",
+  "id": "729ae7f4fda0",
+  "author": "Shisma",
+  "licence": "CC BY 4.0"
+ },
+ "シュークリーム": {
+  "file": "Cream_puff_(cropped_and_edited).jpg",
+  "id": "3f7dc5024cf4",
+  "author": "Stu Spivack",
+  "licence": "CC BY 2.0"
+ },
+ "ミルフィーユ": {
+  "file": "Mille-feuille_20100916.jpg",
+  "id": "92a77cf76b47",
+  "author": "Georges Seguin (Okki)",
+  "licence": "CC BY-SA 3.0"
+ },
+ "ミルクレープ": {
+  "file": "Mille_crêpe.jpg",
+  "id": "62264c589264",
+  "author": "Laitr Keiows",
+  "licence": "CC BY-SA 3.0"
+ },
+ "プリン": {
+  "file": "Pudding_With_Raspberries_and_Whipped_Cream.jpg",
+  "id": "a51b377aac52",
+  "author": "Ilikefood at English Wikipedia",
+  "licence": "Public domain"
+ },
+ "ティラミス": {
+  "file": "Classic_Italian_Tiramisu-3_(29989504485).jpg",
+  "id": "058f1d5df248",
+  "author": "Sharon Chen from Austin, United States",
+  "licence": "CC BY 2.0"
+ },
+ "マカロン": {
+  "file": "French_macaroons.jpg",
+  "id": "bae612e6b90f",
+  "author": "Shisma (talk)",
+  "licence": "CC0"
+ },
+ "フィナンシェ": {
+  "file": "Two_rectangular_financiers.jpg",
+  "id": "8308c6cd0327",
+  "author": "Kikaineko",
+  "licence": "CC BY-SA 3.0"
+ },
+ "カヌレ": {
+  "file": "Mini_canneles_bordelais_zoom.jpg",
+  "id": "4267ccfa11d1",
+  "author": "Nicolo",
+  "licence": "CC BY-SA 3.0"
+ },
+ "クッキー": {
+  "file": "Koekjestrommel_open.jpg",
+  "id": "c2ff44871948",
+  "author": "Pudding4brains",
+  "licence": "Public domain"
+ },
+ "バウムクーヘン": {
+  "file": "Baumkuchen,dresden,Deutschland.JPG",
+  "id": "897698e98960",
+  "author": "katorisi",
+  "licence": "CC BY-SA 3.0"
+ },
+ "オレンジジュース": {
+  "file": "Orange_juice_without_any_fruits.jpg",
+  "id": "43751b19509d",
+  "author": "Flunse",
+  "licence": "CC BY-SA 3.0"
+ },
+ "パン": {
+  "file": "Assorted_bread.jpg",
+  "id": "25d3ba7f9560",
+  "author": "Helge Höpfner",
+  "licence": "CC BY-SA 3.0"
+ },
+ "メロンパン": {
+  "file": "Melonpan.jpg",
+  "id": "bb91399aa252",
+  "author": "Sakurai Midori",
+  "licence": "CC BY-SA 3.0"
+ },
+ "あんパン": {
+  "file": "Anpan_001.jpg",
+  "id": "02ffc1eab032",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "クリームパン": {
+  "file": "Cream_pan_001.jpg",
+  "id": "2a992331a7be",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "ジャムパン": {
+  "file": "Jam_pan_001.jpg",
+  "id": "42f37b810854",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "デニッシュ": {
+  "file": "Glazed_apple_Danish.jpg",
+  "id": "727d55c277d5",
+  "author": "Peter Isotalo",
+  "licence": "CC BY-SA 3.0"
+ },
+ "カレーパン": {
+  "file": "Curry-bun,curry-pan,katori-city,japan.JPG",
+  "id": "8e505a76e9b8",
+  "author": "katorisi",
+  "licence": "CC BY 3.0"
+ },
+ "焼きそばパン": {
+  "file": "Yakisobapan_001.jpg",
+  "id": "f66abd07563e",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "コロッケパン": {
+  "file": "Korokkepan_001.jpg",
+  "id": "d812c3590f57",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "ピザパン": {
+  "file": "Pizza_toast,_at_Gusto.jpg",
+  "id": "33291adc8718",
+  "author": "Lombroso",
+  "licence": "CC BY-SA 3.0"
+ },
+ "塩パン": {
+  "file": "Salt_bread_(sold_at_supermarkets_in_Otaru).jpg",
+  "id": "871fcf1d1fd2",
+  "author": "User:逃亡者 (ja:利用者:逃亡者)",
+  "licence": "Public domain"
+ },
+ "カツサンド": {
+  "file": "KatsuSando6515.jpg",
+  "id": "0cd71d93535c",
+  "author": "Fg2",
+  "licence": "Public domain"
+ },
+ "バゲット": {
+  "file": "Baguettes_-_stonesoup.jpg",
+  "id": "fe1853b6a6e7",
+  "author": "jules / stonesoup",
+  "licence": "CC BY 2.0"
+ },
+ "ラスク": {
+  "file": "Zwieback-1.jpg",
+  "id": "d4b548dc3e46",
+  "author": "Rainer Zenz",
+  "licence": "CC BY-SA 3.0"
+ },
+ "アメリカンドッグ": {
+  "file": "Corn_dog_001.jpg",
+  "id": "a4f99b61be83",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "コロッケ": {
+  "file": "Korokke.jpg",
+  "id": "13b333b452e4",
+  "author": "Pieria(Uploader and Photographer)",
+  "licence": "Public domain"
+ },
+ "肉まん": {
+  "file": "Nikuman.jpg",
+  "id": "5ca27faf8d8a",
+  "author": "hirotomo",
+  "licence": "CC BY-SA 2.0"
+ },
+ "おにぎり": {
+  "file": "Onigiri_002.jpg",
+  "id": "c2f9747e15ac",
+  "author": "Ocdp",
+  "licence": "CC0"
+ },
+ "赤飯": {
+  "file": "140111_Azuki_Museum_Himeji_Hyogo_pref_Japan11bs.jpg",
+  "id": "e90332b709a2",
+  "author": "663highland",
+  "licence": "CC BY 2.5"
+ },
+ "幕の内弁当": {
+  "file": "FoodCourt.jpg",
+  "id": "39aec507f43f",
+  "author": "Yuichi Kosio",
+  "licence": "CC BY 2.0"
+ },
+ "サラダ": {
+  "file": "Salad_platter.jpg",
+  "id": "314d0524d873",
+  "author": "fir0002 (flagstaffotos)",
+  "licence": "GFDL 1.2"
+ },
+ "おでん": {
+  "file": "Oden_by_Mori_Chan.jpg",
+  "id": "4b13620676a1",
+  "author": "Mori Chan",
+  "licence": "CC BY 2.0"
+ },
+ "大根": {
+  "file": "Daikon.Japan.jpg",
+  "id": "ff065448a2ec",
+  "author": "Chris 73",
+  "licence": "CC BY-SA 3.0"
+ },
+ "ちくわ": {
+  "file": "Chikuwa.jpg",
+  "id": "17369a24ccec",
+  "author": "Lombroso",
+  "licence": "Public domain"
+ },
+ "はんぺん": {
+  "file": "Hanpen_by_yoppy.jpg",
+  "id": "214bba39eb85",
+  "author": "yoppy",
+  "licence": "CC BY 2.0"
+ },
+ "野菜ジュース": {
+  "file": "Cucumber_celery_apple_juice.jpg",
+  "id": "74a81f80ab1f",
+  "author": "Michelle Reaves",
+  "licence": "CC BY-SA 2.5"
+ },
+ "かき氷": {
+  "file": "Macha_kakigori_snow_cone.jpg",
+  "id": "8b1f422e6277",
+  "author": "",
+  "licence": "CC BY-SA 3.0"
+ },
+ "練乳": {
+  "file": "Tin_of_condensed_milk.jpg",
+  "id": "886e0e63fa62",
+  "author": "Robin from Rotterdam, Netherlands",
+  "licence": "CC BY-SA 2.0"
+ },
+ "抹茶味": {
+  "file": "Macha_kakigori_snow_cone.jpg",
+  "id": "8b1f422e6277",
+  "author": "",
+  "licence": "CC BY-SA 3.0"
  }
 }
