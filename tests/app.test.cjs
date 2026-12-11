@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 test('built app has valid JavaScript and no unresolved build markers',()=>{
-  new vm.Script(script);assert.doesNotMatch(html,/__(DATA|K|EN|VOICE|LEARNING|PROGRESS|BUILD|TZ|FONTTEXT|SCHEDULER|REST|IDLE_SCREEN|CARNET|MENUS|DOODLES|AMBIENCE|PARTS|SEASONS|RELIER|ORDRE)__/);
+  new vm.Script(script);assert.doesNotMatch(html,/__(DATA|K|EN|VOICE|LEARNING|PROGRESS|BUILD|TZ|FONTTEXT|SCHEDULER|REST|IDLE_SCREEN|CARNET|MENUS|DOODLES|AMBIENCE|PARTS|SEASONS|RELIER|ORDRE|PHOTOS_JS|PHOTODATA)__/);
 });
 test('all kana vocabulary receives SRS cards, including restaurant staples',()=>{
   const data=JSON.parse(script.split(/\r?\n/).find(l=>l.startsWith('const DATA = ')).slice(13).replace(/;\s*$/,''));

@@ -293,6 +293,40 @@ kbd.k{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:
 @media (max-width:600px){.answerbar{grid-template-columns:minmax(0,1fr) auto}.answerbar .ghost{grid-column:1/-1;justify-self:start}}
 .feedback{font-weight:700;font-size:17px}
 #card.intro .introgo{display:flex;justify-content:flex-end}
+/* dish photos: a print taped to the page */
+.dph{position:relative;display:block;margin:0;background:#fffdf8;padding:5px;border:1px solid rgba(27,24,20,.16);box-shadow:2px 3px 0 rgba(27,24,20,.14),0 10px 20px -12px rgba(40,25,5,.55);transform:rotate(var(--r,0deg))}
+.dph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;filter:saturate(.92) sepia(.07) contrast(1.02);background:var(--soft)}
+.dph::before,.dph::after{content:"";position:absolute;width:46px;height:15px;top:-7px;background:rgba(246,217,47,.55);mix-blend-mode:multiply;pointer-events:none}
+.dph::before{left:-10px;transform:rotate(-32deg)}.dph::after{right:-10px;transform:rotate(28deg)}
+html.night .dph{background:#2a2620;border-color:#0006}html.night .dph::before,html.night .dph::after{mix-blend-mode:normal;background:rgba(246,217,47,.35)}
+.dph.gone{display:none}
+#card.intro .dph.intro{float:right;width:min(40%,230px);margin:4px 2px 10px 14px}
+#card.intro .introgo{clear:both}
+.vx .dph{flex:0 0 min(220px,44%);align-self:center}
+.dlg-meta .dph.dlgph{width:min(260px,70%);margin:4px 0 10px}
+.phgrid{display:grid;gap:18px}
+.phl .dph.big{width:min(100%,460px);margin:6px auto 0}
+.phk{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+@media (min-width:1000px){.phgrid{grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr);column-gap:32px;align-items:start}.wallg .phl{order:-1}.phl .dph.big{width:100%;max-width:560px}.phk{justify-content:flex-start;margin-top:10px}.wallg .plank{justify-content:flex-start;margin-top:10px}}
+.phk canvas{max-width:100%;border:2px solid var(--rule);box-shadow:3px 3px 0 var(--rule);transform:rotate(-1.2deg)}
+.phch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.phch button{position:relative;display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;transform:rotate(var(--r,0deg));transition:transform .12s}
+.phch button:hover{transform:rotate(var(--r,0deg)) translateY(-2px)}
+.phch button canvas{max-width:100%;display:block;border:2px solid var(--rule);box-shadow:3px 3px 0 var(--rule)}
+.phch button .k,.wall button .k{display:none}
+.phch button.good canvas,.wall button.good .dph{box-shadow:0 0 0 4px var(--ok),0 0 0 9px rgba(11,122,70,.3)}
+.phch button.bad canvas,.wall button.bad .dph{box-shadow:0 0 0 4px var(--bad)}.phch button.bad,.wall button.bad{animation:shake .35s}
+.phch button:disabled,.wall button:disabled{cursor:default}
+.phch button.bad,.wall button.bad{opacity:.6}
+.plank{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 18px}
+.plank canvas{max-width:100%;border:2px solid var(--rule);box-shadow:4px 4px 0 var(--rule)}
+.wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;max-width:620px;margin:0 auto}
+.wall button{position:relative;padding:0;border:0;background:none;cursor:pointer;text-align:left}
+.wall button .lbl{display:none;position:absolute;left:8px;bottom:8px;font:600 20px/1 var(--f-jp);background:var(--sheet);color:var(--ink);border:2px solid var(--rule);padding:4px 8px}
+.wall.done button .lbl{display:block}
+@media (prefers-reduced-motion:reduce){.phch button,.wall button .dph{transition:none;animation:none}}
+.phcred ul{padding-left:18px;font-size:15px;line-height:1.6}.phcred h2{margin-top:0}
+.linkbtn{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 #card.intro .introgo .btn{min-width:160px;justify-content:center}
 .answer{display:grid;gap:4px;border-left:6px solid var(--acc);padding-left:14px}
 .answer .w{font-family:var(--f-jp);font-weight:600;font-size:clamp(38px,5vw,60px);line-height:1.15}
@@ -1962,6 +1996,7 @@ function showCard(){
       if(lsGet('menyomi.donest')!==tk||fresh.length){ lsSet('menyomi.donest',tk); st.classList.add('stland'); setTimeout(()=>{ try{ if(VIB_ON()&&navigator.vibrate&&matchMedia('(pointer:coarse)').matches) navigator.vibrate(fresh.length?[40,40,90]:40); }catch(e){} try{ if(SOUND_ON()) playFx(true); }catch(e){} },260); } }
     stampDot(); centerDone(); return; }
   const isNew=!S.cards[id], kind=id[0], key=id.slice(2);
+  if(kind==='m' && !isNew && !isPhrase(key) && Math.random()<0.3 && wallTurn(key)){ showWall(el,id,key); return; }
   if(kind==='m' && !isNew && !isPhrase(key) && Math.random()<0.4 && huntPool(key).length>=3){ showHunt(el,id,key); return; }
   // first time a word is met: it is shown with its reading and meaning, the test comes back a minute later
   const first=isNew&&!SESSION&&!REPLAY_ID&&(kind==='r'||(kind==='m'&&!CARDS.includes('r:'+key)))&&!!WMAP[key];
@@ -1987,7 +2022,7 @@ function showCard(){
     const w=WMAP[key]; let seed=newSeed();
     el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${first?tr('Nouveau mot','New word'):(isNew?tr('Nouveau · ','New · '):'')+tr('Lecture','Reading')}</span><span class="mono" id="rhand" style="color:var(--mute)"></span></div>
       <div class="stwrap"><div class="stage" id="rst"><canvas id="rc"></canvas></div><div class="stools"><button class="ico" id="ragain" title="${tr('Autre main','Another hand')}" aria-label="${tr('Autre main','Another hand')}">↻</button><button class="ico" id="rwatch" title="${tr('Voir écrire','Watch it written')}" aria-label="${tr('Voir écrire','Watch it written')}">▶</button><button class="ico" id="rprint" lang="ja" title="${tr('Version imprimée','Printed form')}" aria-label="${tr('Version imprimée','Printed form')}">印</button></div></div>
-      ${first?`<div class="answer"><div class="rd" lang="ja">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}${wordChips(key)}<div class="introgo"><button class="btn k" id="rgot">${tr('Retenu','Got it')} <span aria-hidden="true">→</span></button></div>`
+      ${first?`${photoHTML(key,{cls:'intro',r:1.5,eager:true})}<div class="answer"><div class="rd" lang="ja">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}${wordChips(key)}<div class="introgo"><button class="btn k" id="rgot">${tr('Retenu','Got it')} <span aria-hidden="true">→</span></button></div>`
       :`<form class="answerbar" id="rform" autocomplete="off"><mny-ans id="rin" lang="ja" data-ph="${tr('romaji ou kana','romaji or kana')}" aria-label="${tr('Votre lecture','Your reading')}"></mny-ans><button class="btn k" type="submit"><span class="lv">${tr('Vérifier','Check')}</span><span class="ln">${tr('Je ne sais pas','I don’t know')}</span></button><button class="btn ghost" type="button" id="reveal">${tr('Je ne sais pas','I don’t know')}</button></form>
       <div id="rans"></div>`}`;
     const draw=(anim)=>{ const r=rng(seed); const m=pick(r,MEDIA); const preset=pick(r,['kaisho','hurry','hurry','gyosho','gyosho','sosho']);
@@ -2077,7 +2112,7 @@ function showMeaning(el,id,key,isNew){ const w=WMAP[key]; const r=rng(newSeed())
     if(ok){ b.classList.add('good'); finish(tries===1); } else { b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(w[2])}"]`).classList.add('good'); finish(false); } } }); }
 
 // from the sound to the spelling: hear or read the word, pick how it is written among look-alikes
-function showKanjiPick(el,id,key,isNew){ if(ordFits(WMAP[key])&&ordTurn(id)){ showKanaOrder(el,id,key,isNew); return; } const w=WMAP[key]; const r=rng(newSeed()); const kk=[...key].filter(c=>isKanji(c)), n=[...key].length;
+function showKanjiPick(el,id,key,isNew){ if(ordFits(WMAP[key])&&ordTurn(id)){ showKanaOrder(el,id,key,isNew); return; } if(photoPickTurn(id,key)){ showPhotoPick(el,id,key,isNew); return; } const w=WMAP[key]; const r=rng(newSeed()); const kk=[...key].filter(c=>isKanji(c)), n=[...key].length;
   const cand=WORDS.filter(x=>x[0]!==key&&/[一-鿿]/.test(x[0])&&x[1]!==w[1]).map(x=>{ const cs=[...x[0]]; return [x[0], cs.filter(c=>kk.includes(c)).length*3+(cs.length===n?1:0)+(x[0][0]===key[0]?1:0)+(isPhrase(x[0])===isPhrase(key)?2.5:0)+r()*1.5]; }).sort((a,b)=>b[1]-a[1]);
   const ds=[]; for(const [x] of cand){ if(!ds.some(d=>d===x)) ds.push(x); if(ds.length>=9) break; } const opts=shuffle(r,[key,...shuffle(r,ds).slice(0,3)]);
   el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Kanji','Kanji')}</span></div>
@@ -2300,7 +2335,7 @@ function openKanji(ch){ const body=document.getElementById('dlgbody'); const k=k
 const CAPEN={'pinceau soigné':'neat brush','pinceau pressé':'hurried brush','semi-cursive':'semi-cursive','très cursive':'very cursive','feutre biseauté':'chisel marker','feutre rond':'round marker','craie':'chalk','stylo':'pen'};
 function openWord(wd){ const w=WMAP[wd]; if(!w) return; const body=document.getElementById('dlgbody');
   const where=[...Object.values(TYPES).filter(t=>t.sections.some(q=>q[1].includes(wd)||q[0]===wd)).map(t=>t.jp+' '+t.fr), ...Object.values(REGIONS).filter(r=>r.items.includes(wd)).map(r=>r.jp+' '+r.fr)];
-  body.innerHTML=`<div class="dlg-top"><div class="wcanv"><canvas id="dwc"></canvas></div><div class="dlg-meta"><div class="answer"><div class="w">${esc(w[0])}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(w[0])}
+  body.innerHTML=`<div class="dlg-top"><div class="wcanv"><canvas id="dwc"></canvas></div><div class="dlg-meta">${photoHTML(w[0],{r:1.4,cls:'dlgph'})}<div class="answer"><div class="w">${esc(w[0])}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div><div class="ro">${esc(toRomaji(w[1]))}</div><div class="mn">${esc(w[2])}</div></div>${xp(w[0])}
     ${where.length?`<p class="hint" style="margin:4px 0 0">${esc(where.join(' · '))}</p>`:''}<div class="row"><button class="btn" id="dwagain">${tr('Autre main ↻','Another hand ↻')}</button></div></div></div>
     <div><h3>${PARTS[w[0]]?tr('Mots','Words'):'Kanji'}</h3>${wordChips(w[0])}</div>`;
   const draw=()=>{ const r=rng(newSeed()); const n=[...w[0]].length; const v=n<=5&&r()<0.6; const tool=pick(r,['brush','brush','chisel','marker']); const surf={brush:pick(r,['washi','kinari','wood']),chisel:'yellow',marker:'white'}[tool];
@@ -2448,7 +2483,7 @@ document.getElementById('vsearch').oninput=renderVocab;
 document.getElementById('vidx').addEventListener('click',e=>{ const b=e.target.closest('[data-ix]'); if(!b) return; const g=document.querySelector(`#vbody .vgroup[data-j="${b.dataset.ix}行"]`); if(g) g.scrollIntoView({block:'start',behavior:'auto'}); });
 document.getElementById('vbody').addEventListener('click',e=>{ if(e.target.closest('[data-k]')) return; const b=e.target.closest('.vrow'); if(!b) return;
   const open=b.getAttribute('aria-expanded')==='true'; document.querySelectorAll('#vbody .vx').forEach(x=>x.remove()); document.querySelectorAll('#vbody .vrow').forEach(x=>x.setAttribute('aria-expanded','false')); if(open) return;
-  b.setAttribute('aria-expanded','true'); const w=WMAP[b.dataset.w]; const x=document.createElement('div'); x.className='vx'; x.innerHTML='<canvas></canvas><div style="flex:1 1 240px;min-width:0;display:grid;gap:8px"><div class="whead"><span class="lab">'+tr('Écrit à la main','Handwritten')+'</span><span class="wact">'+sayBtn(w[0],w[1])+favoriteBtn(w[0])+'</span></div>'+xp(w[0])+wordChips(w[0])+'<div class="row"><button class="btn" type="button">'+tr('Autre main ↻','Another hand ↻')+'</button>'+reviewBtn(firstId(w[0]))+'</div></div>'; b.after(x);
+  b.setAttribute('aria-expanded','true'); const w=WMAP[b.dataset.w]; const x=document.createElement('div'); x.className='vx'; x.innerHTML='<canvas></canvas>'+photoHTML(w[0],{r:-1.2})+'<div style="flex:1 1 240px;min-width:0;display:grid;gap:8px"><div class="whead"><span class="lab">'+tr('Écrit à la main','Handwritten')+'</span><span class="wact">'+sayBtn(w[0],w[1])+favoriteBtn(w[0])+'</span></div>'+xp(w[0])+wordChips(w[0])+'<div class="row"><button class="btn" type="button">'+tr('Autre main ↻','Another hand ↻')+'</button>'+reviewBtn(firstId(w[0]))+'</div></div>'; b.after(x);
   const draw=()=>{ const r=rng(newSeed()); const v=pick(r,['kaisho','hurry','gyosho']); const tool=pick(r,['brush','brush','chisel','marker']); const surf={brush:pick(r,['washi','kinari','wood']),chisel:'yellow',marker:'white'}[tool];
     textCanvas(x.querySelector('canvas'),w[0],{seed:newSeed(),writer:makeWriter(r,v,tool),size:clamp((x.clientWidth-40)/([...w[0]].length+0.8),40,84),surface:surf,pad:0.3}); };
   x.querySelector('.btn').onclick=draw; draw(); });
@@ -2913,6 +2948,7 @@ function toast(msg){ const d=document.createElement('div'); d.className='toast';
 __LEARNING__
 __RELIER__
 __ORDRE__
+__PHOTOS_JS__
 const BUILD='__BUILD__';
 try{ const pv=localStorage.getItem('menyomi.ver'); if(pv&&pv!==BUILD) setTimeout(()=>toast(tr('Mis à jour ✓ ','Updated ✓ ')+BUILD.split(' · ').slice(0,2).join(' · ')),900); localStorage.setItem('menyomi.ver',BUILD); }catch(e){}
 // ---------- daily reminder: the service worker wakes about once a day (periodic sync) and reads the due dates the page leaves in a cache
