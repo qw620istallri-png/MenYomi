@@ -24,7 +24,7 @@ function relierResult(words,rBad,mBad,now=Date.now()){ const done=[];
 function relierKind(){ const k=lsGet('menyomi.relk')==='A'?'C':'A'; lsSet('menyomi.relk',k); return k; }
 function showRelier(el,words,kind=relierKind()){
   const r=rng(newSeed()), shuf=a=>shuffle(r,a.slice()), rBad=[0,0,0,0], mBad=[0,0,0,0];
-  const COL={w:'字',r:'読',m:'意'}, txt=(k,i)=>k==='r'?relRo(words[i]):words[i][2], rot=()=>((r()-.5)*2.4).toFixed(2)+'deg';
+  const COL={w:'字',r:'読',m:'意'}, txt=(k,i)=>k==='r'?relRo(words[i]):cueMeaning(words[i]), rot=()=>((r()-.5)*2.4).toFixed(2)+'deg';
   el.innerHTML=`<div class="rel rel-${kind}" id="relb"></div><div class="relend" id="relend" hidden></div>`;
   const box=el.querySelector('#relb'), end=el.querySelector('#relend'), paper=`url(${surfaceURL('washi')})`; let checked=false;
   const stamp=(host,i)=>{ const s=stampCanvas('正',{size:PHONE()?32:38,seed:77+i*13,rot:-.3+r()*.25,font:1,kf:.58}); s.classList.add('relst','stland'); host.appendChild(s); };
@@ -39,7 +39,10 @@ function showRelier(el,words,kind=relierKind()){
     if(!still) all.forEach(t=>{ const a=before.get(t), b=t.getBoundingClientRect(); if(a.top!==b.top||a.left!==b.left) t.animate([{translate:`${a.left-b.left}px ${a.top-b.top}px`},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'}); }); };
   const finish=()=>{ relierResult(words,rBad,mBad); const ok=words.filter((_,i)=>!rBad[i]&&!mBad[i]).length; buzz(ok===4);
     end.hidden=false; end.innerHTML=`<p>${ok} / 4<small>${ok===4?tr('sans erreur','no mistakes'):tr(`${4-ok} à revoir`,`${4-ok} to review`)}</small></p><button class="btn k" id="relgo">${tr('Suivant','Next')} <span aria-hidden="true">→</span></button>`;
-    const go=end.querySelector('#relgo'); go.onclick=()=>swapCard(); go.focus({preventScroll:true}); };
+    const go=end.querySelector('#relgo'); go.onclick=()=>{ cancelAuto(); swapCard(); }; go.focus({preventScroll:true});
+    // like the other cards, the next one comes by itself once the rows have lined up; longer when there is something to look at, a tap anywhere stops it
+    const tok=cardShownAt; cancelAuto(); go.classList.add('gonext','auto'); go.style.setProperty('--automs',(ok===4?1900:4500)+'ms');
+    autoT=setTimeout(()=>{ autoT=null; if(cardShownAt===tok&&document.body.contains(go)&&!document.getElementById('dlg').open) go.click(); },(ok===4?1900:4500)+450); };
   const ink=(cv,i,o)=>{ const W=o.W, H=o.H, n=[...words[i][0]].length, v=o.v; const size=Math.floor(v? Math.min(W*.74,H*.86/(n*.95+.3)) : Math.min(H*.7,W*.88/(n*.95+.3)));
     textCanvas(cv,words[i][0],{seed:newSeed(),writer:makeWriter(rng(newSeed()),pick(r,['kaisho','hurry','gyosho']),'brush'),size:Math.max(18,size),vertical:v,surface:o.surface||'washi',transparent:!o.surface,pad:.12,minW:o.minW,minH:o.minH,valign:o.surface?'start':undefined}); };
   let check;
