@@ -1064,6 +1064,7 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 .relghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-5deg) scale(1.06);filter:drop-shadow(4px 7px 0 rgba(0,0,0,.25))}
 #card .relend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:2px solid var(--rule)}
 #card .relend[hidden]{display:none}
+#card .reltray:empty{display:none}
 #card .relend .btn.auto{position:relative;overflow:hidden}#card .relend .btn.auto::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:100%;background:#121212;transform-origin:left;animation:autofill var(--automs,1.9s) linear .45s both}
 @media (prefers-reduced-motion:reduce){#card .relend .btn.auto::after{animation-duration:.01s}}
 #card .relend p{margin:0;font:900 28px/1 var(--f-disp);font-stretch:72%;text-transform:uppercase}
@@ -2149,6 +2150,7 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing
   if(e.key==='Enter'){ if(performance.now()-cardShownAt<450){ e.preventDefault(); return; }
     if(grades.length){ e.preventDefault(); (card.querySelector('.grades .sug')||grades[2]).click(); return; }
     const got=card.querySelector('#rgot'); if(got){ e.preventDefault(); got.click(); return; }
+    const rgo=card.querySelector('#relgo'); if(rgo){ e.preventDefault(); rgo.click(); return; }
     if(typing){ if(!t.value.trim()){ e.preventDefault(); const dk=card.querySelector('#reveal,#preveal'); if(dk) dk.click(); } return; }
     const chk=card.querySelector('#wcheck'); if(chk){ e.preventDefault(); chk.click(); return; }
     const inp=card.querySelector('.answerbar mny-ans:not([disabled])'); if(inp){ e.preventDefault(); inp.focus(); } return; }
