@@ -76,7 +76,9 @@ function showRelier(el,words,kind=relierKind()){
     box.querySelectorAll('.reltz').forEach(z=>ink(z.querySelector('canvas'),+z.parentElement.dataset.i,{W:z.clientWidth,H:z.clientHeight-26,v:true,surface:'kinari',minW:z.clientWidth,minH:z.clientHeight})); });
   const tray=box.querySelector('.reltray'), slots=[...box.querySelectorAll('.relslot')];
   let drag=null, sel=null, ghost=null, hot=null;
-  const slotAt=(x,y)=>{ const e=document.elementFromPoint(x,y); return e&&e.closest('#relb .relslot'); };
+  // dropping anywhere in a strip's column counts: the tag goes to that strip's slot of its own kind (reading or meaning)
+  const slotAt=(x,y,tag)=>{ if(!tag) return null; const w=box.querySelector('.relwall').getBoundingClientRect(); if(y<w.top-16||y>w.bottom+12) return null;
+    const st=[...box.querySelectorAll('.relstrip')].find(s=>{ const b=s.getBoundingClientRect(); return x>=b.left-5&&x<=b.right+5; }); return st&&st.querySelector(`.relslot[data-c="${tag.dataset.c}"]`); };
   const toTray=tag=>{ const sl=tag.parentElement; tray.appendChild(tag); tag.classList.remove('sel'); if(sl&&sl.classList.contains('relslot')){ sl.classList.remove('full'); sl.textContent=COL[sl.dataset.c]; } };
   complete=()=>slots.every(s=>s.querySelector('.reltag'));
   const placed=()=>ready(complete());
@@ -85,12 +87,12 @@ function showRelier(el,words,kind=relierKind()){
     slot.textContent=''; slot.classList.add('full'); slot.appendChild(tag); tag.classList.remove('sel'); placed(); };
   box.onpointerdown=e=>{ const t=e.target.closest('.reltag'); if(!t||checked) return; drag={t,x:e.clientX,y:e.clientY,moved:false}; t.setPointerCapture(e.pointerId); };
   box.onpointermove=e=>{ if(!drag) return; if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){ drag.moved=true; ghost=drag.t.cloneNode(true); ghost.classList.add('relghost'); document.body.appendChild(ghost); drag.t.style.opacity='.25'; }
-    if(!drag.moved) return; ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; const s=slotAt(e.clientX,e.clientY); if(s!==hot){ if(hot) hot.classList.remove('hot'); hot=s; if(hot) hot.classList.add('hot'); } };
+    if(!drag.moved) return; ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; const s=slotAt(e.clientX,e.clientY,drag.t); if(s!==hot){ if(hot) hot.classList.remove('hot'); hot=s; if(hot) hot.classList.add('hot'); } };
   const stop=()=>{ if(ghost) ghost.remove(); ghost=null; if(hot) hot.classList.remove('hot'); hot=null; if(drag) drag.t.style.opacity=''; };
-  box.onpointerup=e=>{ if(checked) return; const sl=e.target.closest('.relslot');
-    if(!drag){ if(sl&&sel){ const t=sel; sel=null; place(t,sl); } return; }
+  box.onpointerup=e=>{ if(checked) return;
+    if(!drag){ const sl=sel&&slotAt(e.clientX,e.clientY,sel); if(sl){ const t=sel; sel=null; place(t,sl); } return; }
     const d=drag; stop(); drag=null;
-    if(d.moved){ const s=slotAt(e.clientX,e.clientY); if(s) place(d.t,s); else if(d.t.parentElement!==tray){ toTray(d.t); placed(); } return; }
+    if(d.moved){ const s=slotAt(e.clientX,e.clientY,d.t); if(s) place(d.t,s); else if(d.t.parentElement!==tray){ toTray(d.t); placed(); } return; }
     if(d.t.parentElement!==tray){ toTray(d.t); placed(); return; }
     if(sel===d.t){ sel=null; d.t.classList.remove('sel'); } else { if(sel) sel.classList.remove('sel'); sel=d.t; d.t.classList.add('sel'); } };
   box.onpointercancel=()=>{ stop(); drag=null; };
