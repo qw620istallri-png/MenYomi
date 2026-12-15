@@ -34,7 +34,7 @@ test('photos are cached on first view and kept across app updates',async()=>{
 test('stable words attract related dishes while alternate spellings and repeated photos stay out',()=>{
   const src=fs.readFileSync('src/photos.js','utf8');
   const keys=['親子丼','牛丼','天丼','味噌汁','水','鮨','寿司','親子どん'];
-  const c={S:{cards:{}},WMAP:Object.fromEntries(keys.map(k=>[k,[k,k,k]])),isKanji:()=>true,firstId:k=>'r:'+k,
+  const c={Adaptive:require('../src/adaptive.js'),Study:{clear:()=>true},S:{cards:{}},WMAP:Object.fromEntries(keys.map(k=>[k,[k,k,k]])),isKanji:()=>true,firstId:k=>'r:'+k,
     photo:k=>[({'親子どん':'親子丼','鮨':'寿司'})[k]||k]};
   vm.runInNewContext(src.slice(src.indexOf('function distractors'),src.indexOf('function confusion')),c);
   const pick=()=>c.distractors('親子丼',keys,()=>.5,'m:親子丼');

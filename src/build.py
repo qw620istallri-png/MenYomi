@@ -47,7 +47,7 @@ def render():
     values = {'DATA': data, 'K': json.loads((HERE / 'kanji.json').read_text(encoding='utf-8')), 'EN': {k: en[v] for k, v in dict(w='W_EN', k='K_EN', rad='RAD_EN', fro='FRO_EN', types='TYPES_EN').items()}, 'EXPL': explanations['X'], 'NX': explanations['NX'], 'PARTS': runpy.run_path(str(HERE / 'parts.py'))['P'], 'SEASONS': seasons(data), 'TZ': json.loads((HERE / 'tz.json').read_text(encoding='utf-8')), 'VOICE': json.loads((HERE / 'voice' / 'voice.json').read_text(encoding='utf-8'))}
     for key, value in values.items():
         template = template.replace('__' + key + '__', json.dumps(value, ensure_ascii=False, separators=(',', ':')))
-    for key, filename in [('MENUS', 'menus.js'), ('CARNET', 'carnet.js'), ('IDLE_SCREEN', 'idle-screen.js'), ('REST', 'rest.js'), ('SCHEDULER', 'scheduler.js'), ('PROGRESS', 'progress.js'), ('LEARNING', 'learning.js'), ('RELIER', 'relier.js'), ('ORDRE', 'ordre.js'), ('AMBIENCE', 'ambience.js'), ('DOODLES', 'doodles.js'), ('PHOTOS_JS', 'photos.js')]:
+    for key, filename in [('MENUS', 'menus.js'), ('CARNET', 'carnet.js'), ('IDLE_SCREEN', 'idle-screen.js'), ('REST', 'rest.js'), ('SCHEDULER', 'scheduler.js'), ('ADAPTIVE', 'adaptive.js'), ('STUDY_UI', 'study-ui.js'), ('PROGRESS', 'progress.js'), ('LEARNING', 'learning.js'), ('RELIER', 'relier.js'), ('ORDRE', 'ordre.js'), ('AMBIENCE', 'ambience.js'), ('DOODLES', 'doodles.js'), ('PHOTOS_JS', 'photos.js')]:
         template = template.replace('__' + key + '__', (HERE / filename).read_text(encoding='utf-8'))
     template = template.replace('__PHOTODATA__', json.dumps(photo_table(menu), ensure_ascii=False, separators=(',', ':')))
     chars = ''.join(sorted(set(c for c in template if '\u3040' <= c <= '\u9fff') | set(data['kd'])))

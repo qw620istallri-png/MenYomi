@@ -25,11 +25,15 @@ function schedule(c,g,now=Date.now()){ c=c?{...c}:{ivl:0,ease:2.5,reps:0,lapses:
   c.lr=now; c.at=now; return c; }
   // Photo-assisted recognition cannot grant a long interval on its own.
   // Keep the last unaided memory state until a regular question confirms it.
-  function review(c,g,guided=false,now=Date.now()){
+  function review(c,g,guided=false,now=Date.now(),factor=1){
     const next=schedule(c,g,now);
     delete next.confirm;
     if(guided&&g>=2&&c?.reps>0&&next.ivl>7){
       return {...c,confirm:true,at:now,due:dueIn(7,now)};
+    }
+    if(!guided&&c?.reps&&g>=2&&next.ivl>=7&&factor!==1&&factor>=.9&&factor<=1.1){
+      next.ivl=Math.min(36500,Math.round(next.ivl*factor));
+      next.due=dueIn(next.ivl,now);
     }
     return next;
   }

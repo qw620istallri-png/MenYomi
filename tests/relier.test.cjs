@@ -5,8 +5,8 @@ const data=JSON.parse(page.split(/\r?\n/).find(l=>l.startsWith('const DATA = '))
 // Matching rounds are pure enough to run without a browser: the context stubs scheduling and storage.
 function ctx(learned,due=[]){
   const now=1e12,cards={};learned.forEach(w=>{cards['r:'+w]={reps:2,due:due.includes(w)?now-1:now+864e5,introduced:1};});
-  const logged=[];const c={rollDay(){},revCap:()=>40,revsToday:()=>c.S.todayIds.length,today:()=>1,dayKey:()=>0,rememberGrade(){c.LAST_GRADE={state:structuredClone(c.S)}},MIN:60000,RECENT:[],WORDS:data.words,S:{cards,todayIds:[]},CARDS:data.words.map(w=>'r:'+w[0]),hasKanji:w=>/[一-鿿]/.test(w),isPhrase:()=>false,isKanji:ch=>/[一-鿿〇]/.test(ch),toRomaji:s=>s,
-    schedule:(card,g)=>({...card,due:g?now+3*864e5:now,g}),store:{set(){}},SKEY:'t',logDay:(ok,id)=>logged.push([id,ok]),lsGet:()=>null,lsSet(){},now,logged};
+  const logged=[];const c={Adaptive:require('../src/adaptive.js'),Progress:require('../src/progress.js'),rollDay(){},revCap:()=>40,revsToday:()=>c.S.todayIds.length,today:()=>1,dayKey:()=>0,rememberGrade(){c.LAST_GRADE={state:structuredClone(c.S)}},MIN:60000,RECENT:[],WORDS:data.words,S:{cards,todayIds:[]},CARDS:data.words.map(w=>'r:'+w[0]),hasKanji:w=>/[一-鿿]/.test(w),isPhrase:()=>false,isKanji:ch=>/[一-鿿〇]/.test(ch),toRomaji:s=>s,
+    schedule:(card,g)=>({...card,at:now,due:g?now+3*864e5:now,g}),store:{set(){}},SKEY:'t',logDay:(ok,id)=>logged.push([id,ok]),lsGet:()=>null,lsSet(){},now,logged};
   vm.createContext(c);vm.runInContext(code,c);return c;
 }
 const rand=()=>{let s=7;return()=>(s=s*16807%2147483647)/2147483647;};

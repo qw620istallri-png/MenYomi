@@ -21,6 +21,25 @@ const Progress = (() => {
     const days=new Set([...(s.rdays||[]),...Object.keys(s.days||{}).filter(d=>s.days[d][1]>0)]);
     return [...days].filter(d=>!(s.rdaysRemoved?.[d]>= (s.rdaysAt?.[d]||0))||s.days?.[d]?.[1]>0).sort();
   }
+  // The trace is optional. Reject corrupted rows without losing legacy progress.
+  function validEvent(e,words){
+    return Array.isArray(e)&&e.length===9&&finite(e[0])&&
+      ['r','p','m','k','w','h','wall','pick','hunt','order','match'].includes(e[1])&&
+      [0,1].includes(e[2])&&Number.isInteger(e[3])&&e[3]>=0&&e[3]<=63&&
+      (e[4]===''||words.has(e[4]))&&Number.isInteger(e[5])&&e[5]>=-1&&e[5]<=11&&
+      ['','kaisho','hurry','gyosho','sosho'].includes(e[6])&&
+      Number.isInteger(e[7])&&e[7]>=-1&&e[7]<=1000&&finite(e[8]);
+  }
+  function trimTrace(s){
+    const cards=Object.entries(s.cards).filter(([,c])=>c.trace?.length);
+    let count=cards.reduce((n,[,c])=>n+c.trace.length,0);
+    if(count<=1200)return;
+    const rows=cards.flatMap(([id,c])=>c.trace.map(e=>[e[0],id])).sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1]));
+    for(const [,id] of rows.slice(0,count-1200)){
+      const c=s.cards[id]={...s.cards[id],trace:s.cards[id].trace.slice(1)};
+      if(!c.trace.length)delete c.trace;
+    }
+  }
   function validate(input, ids, words) {
     if(!object(input)||!object(input.cards)||Object.keys(input.cards).length>10000) return null;
     const out=fresh(), cardSet=new Set(ids), wordSet=new Set(words);
@@ -28,9 +47,14 @@ const Progress = (() => {
       if(!cardSet.has(id)||!object(c)||!['due','ivl','ease','reps','lapses'].every(k=>finite(c[k]))||c.ease<1||c.ease>100||!Number.isInteger(c.reps)||!Number.isInteger(c.lapses)) return null;
       if(['at','introduced','s','d','lr'].some(k=>c[k]!==undefined&&!finite(c[k]))) return null;
       out.cards[id]={due:c.due,ivl:c.ivl,ease:c.ease,reps:c.reps,lapses:c.lapses};
+      if(Array.isArray(c.trace)){
+        const trace=c.trace.slice(-8).filter(e=>validEvent(e,wordSet)).sort((a,b)=>a[0]-b[0]);
+        if(trace.length)out.cards[id].trace=trace;
+      }
       if(c.confirm===true)out.cards[id].confirm=true;
       for(const k of ['at','introduced','s','d','lr']) if(c[k]!==undefined) out.cards[id][k]=c[k]; // s, d, lr: FSRS memory state
     }
+    trimTrace(out);
     if(input.day!==undefined&&(typeof input.day!=='string'||(input.day!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(input.day)))) return null;
     out.day=input.day||'';
     for(const key of ['newToday','newBase','extraNew','tp']) { if(input[key]!==undefined&&!finite(input[key])) return null; if(input[key]!==undefined) out[key]=input[key]; }
@@ -139,7 +163,7 @@ const Progress = (() => {
       const da=ta.devices[id]||{},db=tb.devices[id]||{};out.totals.devices[id]={};
       for(const k of ['reviews','undone','firsts'])out.totals.devices[id][k]=Math.max(da[k]||0,db[k]||0);
     }
-    refreshTotals(out);
+    trimTrace(out);refreshTotals(out);
     if((b.tp||0)>(a.tp||0)) { out.newPer=b.newPer; out.tp=b.tp; }
     return out;
   }
@@ -164,6 +188,6 @@ const Progress = (() => {
     for(const k of ['favorites','lessonSeen','lessonPassed']) if(object(input[k])) out[k]=Object.fromEntries(Object.entries(input[k]).map(([w,v])=>[map[w]??w,v]));
     return out;
   }
-  return {fresh,validate,merge,commit,rename,bump,reviewDays};
+  return {fresh,validate,trimTrace,merge,commit,rename,bump,reviewDays};
 })();
 if(typeof module!=='undefined') module.exports=Progress;

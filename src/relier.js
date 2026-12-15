@@ -6,9 +6,9 @@ const relRo=w=>toRomaji(w[1]);
 function relLearned(){ return WORDS.filter(w=>hasKanji(w[0])&&!isPhrase(w[0])&&CARDS.includes('r:'+w[0])&&S.cards['r:'+w[0]]&&S.cards['r:'+w[0]].reps>0); }
 function relDue(w){ return Math.min(...['r:','m:'].map(p=>S.cards[p+w[0]]?S.cards[p+w[0]].due:Infinity)); }
 // a due word anchors the round; the others share a kanji, a length or an ending with it, so each link has to be known
-function relierWords(r,now=Date.now(),nextId=''){
+function relierWords(r,now=Date.now(),nextId='',unseen=()=>true){
   // Protect upcoming unaided retrieval from answer cues.
-  const L=relLearned().filter(w=>!nextId||(w[0]!==nextId.slice(2)&&
+  const L=relLearned().filter(w=>!nextId||(w[0]!==nextId.slice(2)&&unseen('r:'+w[0])&&
     !RECENT.some(id=>id.slice(2)===w[0])&&
     !['r:','p:','k:'].some(p=>S.cards[p+w[0]]?.due<=now+20*MIN)&&!S.cards['m:'+w[0]]?.confirm)); if(L.length<4) return null;
   const due=L.filter(w=>relDue(w)<=now), anchor=(due.length?due:L)[Math.floor(r()*(due.length||L.length))];
@@ -18,7 +18,7 @@ function relierWords(r,now=Date.now(),nextId=''){
   for(const w of L.filter(w=>w!==anchor).sort((a,b)=>sc.get(b)-sc.get(a))){ if(out.some(o=>o[2]===w[2]||o[1]===w[1]||relRo(o)===relRo(w))) continue; out.push(w); if(out.length===4) break; }
   return out.length===4? out : null; }
 // Matching tests recognition. A correct link never completes a free reading.
-function relierResult(words,rBad,mBad,now=Date.now()){
+function relierResult(words,rBad,mBad,now=Date.now(),choices={}){
   rollDay();
   let budget=Math.max(0,revCap()-revsToday());
   const changes=[];
@@ -41,16 +41,20 @@ function relierResult(words,rBad,mBad,now=Date.now()){
   rememberGrade(null);
   LAST_GRADE.round=done.map(([id])=>({id,counted:!S.todayIds.includes(id)}));
   for(const [id,ok] of done){
-    S.cards[id]=schedule(S.cards[id],ok?2:0);
+    const previous=S.cards[id];
+    S.cards[id]=schedule(previous,ok?2:0);
+    Adaptive.record(S.cards[id],previous,{mode:'match',ok,wrong:choices[id]});
+
     if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(ok,id); }
   }
   for(const entry of LAST_GRADE.round) entry.at=S.cards[entry.id].at;
-  store.set(SKEY,S);
+  Progress.trimTrace(S);store.set(SKEY,S);
   return done;
 }
 function relierKind(){ const k=lsGet('menyomi.relk')==='A'?'C':'A'; lsSet('menyomi.relk',k); return k; }
 function showRelier(el,words,kind=relierKind()){
   const r=rng(newSeed()), shuf=a=>shuffle(r,a.slice()), rBad=[0,0,0,0], mBad=[0,0,0,0];
+  const choices={};
   const COL={w:'字',r:'読',m:'意'}, txt=(k,i)=>k==='r'?relRo(words[i]):cueMeaning(words[i]), rot=()=>((r()-.5)*2.4).toFixed(2)+'deg';
   el.innerHTML=`<div class="rel rel-${kind}" id="relb"></div><div class="relend" id="relend" hidden></div>`;
   const box=el.querySelector('#relb'), end=el.querySelector('#relend'), paper=`url(${surfaceURL('washi')})`; let checked=false;
@@ -71,12 +75,20 @@ function showRelier(el,words,kind=relierKind()){
   const regroup=(cols,order)=>{ const still=matchMedia('(prefers-reduced-motion: reduce)').matches, all=cols.flatMap(c=>[...c.querySelectorAll('.reltile')]), before=new Map(all.map(t=>[t,t.getBoundingClientRect()]));
     cols.forEach(c=>order.forEach(i=>c.appendChild(c.querySelector(`.reltile[data-i="${i}"]`))));
     if(!still) all.forEach(t=>{ const a=before.get(t), b=t.getBoundingClientRect(); if(a.top!==b.top||a.left!==b.left) t.animate([{translate:`${a.left-b.left}px ${a.top-b.top}px`},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'}); }); };
-  const finish=()=>{ if(!box.isConnected||!el.contains(box)||!document.getElementById('v-revisions').classList.contains('on'))return; relierResult(words,rBad,mBad); lsSet(hintKey,'1'); el.querySelector('.relhint')?.remove(); renderStats(); const ok=words.filter((_,i)=>!rBad[i]&&!mBad[i]).length; buzz(ok===4);
+  const finish=()=>{ if(!box.isConnected||!el.contains(box)||!document.getElementById('v-revisions').classList.contains('on'))return; relierResult(words,rBad,mBad,Date.now(),choices); Study.expose(words.map(w=>w[0])); lsSet(hintKey,'1'); el.querySelector('.relhint')?.remove(); renderStats(); const ok=words.filter((_,i)=>!rBad[i]&&!mBad[i]).length; buzz(ok===4);
     end.hidden=false; end.innerHTML=`<p>${ok} / 4<small>${ok===4?tr('sans erreur','no mistakes'):tr(`${4-ok} à revoir`,`${4-ok} to review`)}</small></p><button class="btn k" id="relgo">${tr('Suivant','Next')} <span aria-hidden="true">→</span></button>`;
+    box.querySelectorAll('.bad,.no').forEach(t=>t.classList.remove('bad','no'));
+    const missed=words.filter((_,i)=>rBad[i]||mBad[i]);
+    if(missed.length){
+      const recap=document.createElement('aside');recap.className='ink-note rel-recap';
+      recap.innerHTML='<small>'+tr('À retenir','Remember')+'</small>'+missed.map(w=>
+        `<div><b lang="ja">${esc(w[0])}</b> <span>${esc(relRo(w))} · ${esc(w[2])}</span>${sayBtn(w[0],w[1])}</div>`).join('');
+      end.before(recap);
+    }
     const undo=document.getElementById('undo-grade');
     if(undo&&LAST_GRADE?.round)end.insertBefore(undo,end.lastElementChild);
     const go=end.querySelector('#relgo'); go.onclick=()=>{ cancelAuto(); swapCard(); }; go.focus({preventScroll:true});
-    if(PHONE())end.scrollIntoView({block:'nearest'});
+    if(PHONE()||missed.length)end.scrollIntoView({block:'nearest'});
     // like the other cards, the next one comes by itself once the rows have lined up; longer when there is something to look at, a tap anywhere stops it
     const tok=cardShownAt; cancelAuto(); go.classList.add('gonext','auto'); go.style.setProperty('--automs',(ok===4?1900:4500)+'ms');
     autoT=setTimeout(()=>{ autoT=null; if(cardShownAt===tok&&document.body.contains(go)&&!document.getElementById('dlg').open) go.click(); },(ok===4?1900:4500)+450); };
@@ -100,6 +112,8 @@ function showRelier(el,words,kind=relierKind()){
     complete=()=>!trios.includes(null);
     check=()=>{ checked=true; end.hidden=true;
       trios.forEach((tr3,s)=>{ const i=+tr3.w.dataset.i; rBad[i]=+(+tr3.r.dataset.i!==i); mBad[i]=+(+tr3.m.dataset.i!==i);
+        if(rBad[i])choices['r:'+words[i][0]]=words[+tr3.r.dataset.i][0];
+        if(mBad[i])choices['m:'+words[i][0]]=words[+tr3.m.dataset.i][0];
         if(!rBad[i]&&!mBad[i]){ Object.values(tr3).forEach(x=>x.classList.add('done')); stamp(tr3.m,s); }
         else [rBad[i]&&tr3.r,mBad[i]&&tr3.m].filter(Boolean).forEach(x=>{ x.classList.add('bad'); shake(x); }); });
       // then every tile takes the colour of its own word and the columns line up, one word per row
@@ -132,6 +146,7 @@ function showRelier(el,words,kind=relierKind()){
   const placed=()=>ready(complete());
   const place=(tag,slot)=>{ if(!slot||slot===tag.parentElement) return; if(slot.dataset.c!==tag.dataset.c){ shake(tag); return; }
     const old=slot.querySelector('.reltag'); if(old) toTray(old); if(tag.parentElement.classList.contains('relslot')) toTray(tag);
+    if(VIB_ON()&&navigator.vibrate&&matchMedia('(pointer:coarse)').matches)navigator.vibrate(8);
     select(null);slot.textContent=''; slot.classList.add('full'); slot.appendChild(tag); tag.classList.remove('sel'); placed(); };
   box.onpointerdown=e=>{ const t=e.target.closest('.reltag'); if(!t||checked) return; drag={t,x:e.clientX,y:e.clientY,moved:false}; t.setPointerCapture(e.pointerId); };
   box.onpointermove=e=>{ if(!drag) return; if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){ drag.moved=true; ghost=drag.t.cloneNode(true); ghost.classList.add('relghost'); document.body.appendChild(ghost); drag.t.style.opacity='.25'; }
@@ -157,8 +172,8 @@ function showRelier(el,words,kind=relierKind()){
   box.onkeydown=e=>{if(e.key==='Escape'&&sel){sel.focus();select(null);}};
   box.onpointercancel=()=>{ stop(); drag=null; };
   check=()=>{ checked=true; end.hidden=true; const wrong=[];
-    slots.forEach(s=>{ const t=s.querySelector('.reltag'), i=+s.dataset.i; t.classList.add('on'); if(+t.dataset.i!==i){ (s.dataset.c==='r'?rBad:mBad)[i]=1; t.classList.add('bad'); shake(t); wrong.push(t); } });
+    slots.forEach(s=>{ const t=s.querySelector('.reltag'), i=+s.dataset.i; t.classList.add('on'); if(+t.dataset.i!==i){ choices[s.dataset.c+':'+words[i][0]]=words[+t.dataset.i][0]; (s.dataset.c==='r'?rBad:mBad)[i]=1; t.classList.add('bad'); shake(t); wrong.push(t); } });
     box.querySelectorAll('.relstrip').forEach((st,s)=>{ const i=+st.dataset.i; if(!rBad[i]&&!mBad[i]){ const z=st.querySelector('.reltz'); z.classList.add('done'); z.style.setProperty('--tint',`var(--rl${s})`); stamp(z,s); } });
-    // wrong tags then move to where they belong, still marked
+    // Move misplaced tags to their correct slots; remove error marks after settling.
     setTimeout(()=>{ wrong.forEach(t=>{ const s=box.querySelector(`.relslot[data-c="${t.dataset.c}"][data-i="${t.dataset.i}"]`); s.textContent=''; s.appendChild(t); }); finish(); },wrong.length?1000:300); };
 }

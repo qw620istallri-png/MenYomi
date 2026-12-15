@@ -25,7 +25,7 @@ function ordTiles(word,r){ const u=[...word], out=u.slice(), have=new Set(u), ad
   return shuffle(r,out); }
 // a built word is right when it is the word, or another spelling with the same reading of the same length
 function ordRight(key,built){ if(built===key) return true; const w=WMAP[key]; return WORDS.some(x=>x[0]===built&&x[1]===w[1]); }
-function showKanaOrder(el,id,key,isNew){ const w=WMAP[key], r=rng(newSeed()), units=[...key], tiles=ordTiles(key,r), n=units.length;
+function showKanaOrder(el,id,key,isNew){ Study.show(id,'order',[key]); const w=WMAP[key], r=rng(newSeed()), units=[...key], tiles=ordTiles(key,r), n=units.length;
   const writer=makeWriter(rng(newSeed()),pick(r,['kaisho','hurry']),'brush',{weight:1.25+r()*.15}), paper=`url(${surfaceURL('washi')})`, rot=()=>((r()-.5)*4).toFixed(1)+'deg';
   el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Kanji','Kanji')}</span></div>
     <div class="quest kq oq" style="margin:0 0 16px"><span class="q">${tr('Comment s’écrit','How do you write')}</span><b>${esc(toRomaji(w[1]))}<small>${esc(w[2])}</small></b>${sayBtn(w[0],w[1])}</div>
@@ -49,7 +49,7 @@ function showKanaOrder(el,id,key,isNew){ const w=WMAP[key], r=rng(newSeed()), un
     slots.forEach((s,i)=>{ const good=ok||tiles[+s.firstElementChild.dataset.i]===units[i]; s.classList.add(good?'ok':'bad'); if(!good){ const t=s.firstElementChild; t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); } });
     if(ok){ const st=stampCanvas('正',{size:PHONE()?34:40,seed:91,rot:-.3+r()*.25,font:1,kf:.58}); st.classList.add('ordst','stland'); box.querySelector('.ordslots').appendChild(st); }
     buzz(ok);
-    el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
+    el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}</div><div class="mn">${esc(w[2])}</div></div>${!ok&&WMAP[built]?confusion(key,built):''}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
     el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
   // tap: tray → first empty slot, slot → back to the tray; drag: drop on any slot, or anywhere else to take it back
   let drag=null, ghost=null, hot=null;

@@ -11,14 +11,20 @@ const photoTilt=r=>(r()-.5)*4;
 // Familiar words get plausible neighbours. Keep random ties and avoid duplicate dishes.
 function distractors(key,pool,r,id){
   const c=S.cards[id], level=c?.reps>=3&&c.ivl>=7?2:c?.reps>=1?1:0;
+  const personal=Adaptive.pairs(S.cards,key);
   const chars=new Set([...key].filter(isKanji)), w=WMAP[key];
   const scored=[...new Set(pool)].filter(x=>x!==key&&WMAP[x]&&WMAP[x][2]!==w[2]&&WMAP[x][1]!==w[1]&&
     (!photo(key)||photo(x)?.[0]!==photo(key)[0])).map(x=>{
     const shared=[...x].filter(ch=>chars.has(ch)).length;
     const similarity=shared*2+(x.endsWith(key.slice(-1))?2:0)+(x.length===key.length ? .5 : 0);
-    return [x,r()*5+level*similarity+(S.cards[firstId(x)]?.reps?1:0)];
+    const familiar=S.cards[firstId(x)]?.reps>0;
+    const boost=familiar&&level&&Study.clear('m:'+x)?Math.min(10,6*(personal.get(x)||0)):0;
+    return [x,r()*5+level*similarity+(familiar?1:0),boost];
   });
   const used=new Set();
+  // Reinforce one observed confusion at a time, keeping other alternatives varied.
+  const target=scored.filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2])[0];
+  if(target)target[1]+=target[2];
   return scored.sort((a,b)=>b[1]-a[1]).map(([x])=>x).filter(x=>{
     const token=photo(x)?.[0]||x;
     if(used.has(token))return false;
@@ -27,11 +33,13 @@ function distractors(key,pool,r,id){
 }
 function confusion(key,choice){
   if(!choice||choice===key||!WMAP[choice])return '';
-  const row=x=>`<div><b lang="ja">${esc(x)}</b> · ${esc(WMAP[x][2])}</div>`;
-  const diff=(a,b)=>[...new Set([...a].filter(ch=>isKanji(ch)&&!b.includes(ch)))].slice(0,2)
-    .map(ch=>[ch,kInfo(ch).mean]).filter(([,m])=>m).map(([ch,m])=>`<b lang="ja">${esc(ch)}</b> ${esc(m)}`);
-  const clues=[...diff(key,choice),...diff(choice,key)];
-  return `<div class="confusion"><small>${tr('Ton premier choix','Your first choice')}</small>${row(choice)}${clues.length?'<p>'+clues.join(' · ')+'</p>':''}</div>`;
+  Study.mistake(choice);
+  const different=(a,b)=>[...new Set([...a].filter(ch=>isKanji(ch)&&!b.includes(ch)))].slice(0,2);
+  const marked=(a,b)=>[...a].map(ch=>different(a,b).includes(ch)?'<u>'+esc(ch)+'</u>':esc(ch)).join('');
+  const clues=[...different(key,choice),...different(choice,key)].map(ch=>[ch,kInfo(ch).mean])
+    .filter(([,m])=>m).map(([ch,m])=>`<b lang="ja">${esc(ch)}</b> ${esc(m)}`);
+  return `<aside class="confusion" data-right="${esc(key)}" data-picked="${esc(choice)}"><div class="prior">${tr('Ton choix','Your choice')} · <b lang="ja">${marked(choice,key)}</b> · ${esc(WMAP[choice][2])}</div>
+    ${clues.length?'<p>'+clues.join(' · ')+'</p>':''}</aside>`;
 }
 // Do not score a photo question until every image is available.
 function requirePhotos(el,fallback){
@@ -65,6 +73,7 @@ function showPhotoPick(el,id,key,isNew){ const w=WMAP[key]; const r=rng(newSeed(
   const wr=makeWriter(r,pick(r,['kaisho','hurry','gyosho']),pick(r,['brush','brush','chisel'])); const surf=pick(r,['washi','kinari','wood']);
   const m=Math.max(...opts.map(o=>[...o].length)); const bw=Math.min(el.querySelector('#mch').clientWidth||340,520)/2-14;
   el.querySelectorAll('#mch button').forEach((b,i)=>textCanvas(b.querySelector('canvas'),opts[i],{seed:newSeed(),writer:wr,size:Math.round(clamp(bw/(m*0.95+0.6),22,52)),surface:surf,pad:0.22,minW:bw}));
+  Study.show(id,'pick',opts);Study.revealChoices(el,id);
   requirePhotos(el,()=>showKanjiPick(el,id,key,isNew,true));
   let tries=0, done=false, wrong=null;
   const finish=ok=>{ done=true; el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
@@ -94,6 +103,7 @@ function showWall(el,id,key){ const w=WMAP[key]; const r=rng(newSeed()); const [
     <div class="phgrid wallg"><div class="phr"><div class="plank"><canvas id="plk"></canvas>${sayBtn(w[0],w[1])}</div><div id="mans" style="margin-top:16px"></div></div>
     <div class="phl"><div class="wall" id="mch">${opts.map((x,i)=>`<button type="button" data-i="${i}" aria-label="${esc(WMAP[x][2])}"><kbd class="k">${i+1}</kbd>${photoHTML(x,{r:photoTilt(r),eager:true})}<span class="lbl" lang="ja">${esc(x)}</span></button>`).join('')}</div></div></div>`;
   const n=[...key].length; textCanvas(el.querySelector('#plk'),key,{seed:newSeed(),writer:makeWriter(r,pick(r,['kaisho','hurry','gyosho']),'brush'),size:Math.round(clamp(300/(n*0.95+0.6),34,72)),surface:'wood',pad:0.26});
+  Study.show(id,'wall',opts);Study.revealChoices(el,id);
   requirePhotos(el,()=>showMeaning(el,id,key,false));
   let tries=0, done=false, wrong=null;
   const finish=ok=>{ done=true; el.querySelector('#mch').classList.add('done'); if(!ok)el.querySelector('.wallg').classList.add('corrected'); el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
