@@ -62,5 +62,12 @@ function showKanaOrder(el,id,key,isNew){ const w=WMAP[key], r=rng(newSeed()), un
   box.onpointerup=e=>{ if(!drag||done){ stop(); drag=null; return; } const d=drag, inSlot=d.t.parentElement.classList.contains('ordslot'); stop(); drag=null;
     if(d.moved){ const s=slotAt(e.clientX,e.clientY); if(s) place(d.t,s); else if(inSlot){ toTray(d.t); mark(); } return; }
     if(inSlot){ toTray(d.t); mark(); return; } const s=slots.find(x=>!x.firstElementChild); if(s) place(d.t,s); };
+  box.onclick=e=>{
+    const t=e.target.closest('.ordtile');
+    if(!t||done||e.detail)return;
+    if(t.parentElement.classList.contains('ordslot')){toTray(t);mark();t.focus();return;}
+    const s=slots.find(x=>!x.firstElementChild);
+    if(s){place(t,s);(box.querySelector('.ordtray .ordtile')||t).focus();}
+  };
   box.onpointercancel=()=>{ stop(); drag=null; };
   mark(); }

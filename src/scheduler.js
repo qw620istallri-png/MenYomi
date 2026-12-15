@@ -23,6 +23,16 @@ function schedule(c,g,now=Date.now()){ c=c?{...c}:{ivl:0,ease:2.5,reps:0,lapses:
     c.d=fNextD(st.d,G); }
   c.ease=Math.round(Math.min(3.5,Math.max(1.3,2.5+(5-c.d)/4))*100)/100; // kept for older app versions that sync the same save
   c.lr=now; c.at=now; return c; }
-  return {schedule,dayKey,dayStart,dueIn};
+  // Photo-assisted recognition cannot grant a long interval on its own.
+  // Keep the last unaided memory state until a regular question confirms it.
+  function review(c,g,guided=false,now=Date.now()){
+    const next=schedule(c,g,now);
+    delete next.confirm;
+    if(guided&&g>=2&&c?.reps>0&&next.ivl>7){
+      return {...c,confirm:true,at:now,due:dueIn(7,now)};
+    }
+    return next;
+  }
+  return {review,schedule,dayKey,dayStart,dueIn};
 })();
 if(typeof module!=='undefined')module.exports=Scheduler;

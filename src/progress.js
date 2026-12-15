@@ -28,6 +28,7 @@ const Progress = (() => {
       if(!cardSet.has(id)||!object(c)||!['due','ivl','ease','reps','lapses'].every(k=>finite(c[k]))||c.ease<1||c.ease>100||!Number.isInteger(c.reps)||!Number.isInteger(c.lapses)) return null;
       if(['at','introduced','s','d','lr'].some(k=>c[k]!==undefined&&!finite(c[k]))) return null;
       out.cards[id]={due:c.due,ivl:c.ivl,ease:c.ease,reps:c.reps,lapses:c.lapses};
+      if(c.confirm===true)out.cards[id].confirm=true;
       for(const k of ['at','introduced','s','d','lr']) if(c[k]!==undefined) out.cards[id][k]=c[k]; // s, d, lr: FSRS memory state
     }
     if(input.day!==undefined&&(typeof input.day!=='string'||(input.day!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(input.day)))) return null;

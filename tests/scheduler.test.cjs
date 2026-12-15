@@ -32,3 +32,22 @@ test('study day changes at 4 AM and calendar intervals survive DST',()=>{
     }
   }finally{if(old===undefined)delete process.env.TZ;else process.env.TZ=old;}
 });
+
+test('guided success requires confirmation before granting a long interval',()=>{
+  const c={reps:3,ivl:7,s:7,d:5,lr:now-7*day,due:now,lapses:0,ease:2.5};
+  const pending=S.review(c,2,true,now);
+  assert.equal(S.review(c,2,false,now).ivl,25);
+  assert.equal(pending.confirm,true);assert.equal(pending.due,S.dueIn(7,now));
+  assert.equal(pending.lr,c.lr);assert.equal(pending.s,c.s);
+  const next=S.review(pending,2,false,pending.due);
+  assert.equal(next.confirm,undefined);assert.equal(next.reps,4);
+  assert.equal(S.review(c,0,true,now).due,now+10*minute);
+});
+
+test('due production precedes hints for the same word and future steps stay pending',()=>{
+  const vm=require('node:vm'),src=require('node:fs').readFileSync('src/template.html','utf8');
+  const c={REPLAY_ID:null,SESSION:null,RECENT:[],S:{cards:{'r:牛丼':{due:now+60000}},newToday:10},CARDS:['r:牛丼'],revCap:()=>40,revsToday:()=>0,newQuota:()=>10,MIN:60000,Date:{now:()=>now},fresh:()=>true};
+  vm.runInNewContext(src.slice(src.indexOf('function recallFirst'),src.indexOf('function schedule(c,g')),c);
+  assert.deepEqual([...c.recallFirst(['m:牛丼','k:牛丼','r:牛丼','m:天丼'])],['r:牛丼','m:天丼']);
+  assert.equal(c.nextCard(),null);assert.equal(c.pendingStep(now),now+60000);
+});

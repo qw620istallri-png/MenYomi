@@ -98,3 +98,22 @@ test('the actual undo handler reverses totals and days without erasing another c
   vm.createContext(c);const a=source.indexOf('function undoGrade(){'),b=source.indexOf('// meaning and recall cards',a);vm.runInContext(source.slice(a,b)+'undoGrade();',c);
   assert.equal(c.S.nrev,1);assert.equal(c.S.newToday,1);assert.equal(c.S.activity[d]['r:焼鳥'],undefined);assert.ok(c.S.activity[d]['r:ライス']);assert.deepEqual(Array.from(c.S.days[d]),[1,1]);assert.deepEqual(Array.from(P.reviewDays(c.S)),[d]);
 });
+
+test('round undo restores multiple cards, keeps prior activity and survives a stale merge',()=>{
+  const fs=require('node:fs'),vm=require('node:vm'),source=fs.readFileSync('src/template.html','utf8');
+  const d='2026-12-01',before=P.fresh();before.day=d;
+  const keys=['r:焼鳥','r:ライス'];
+  for(const id of keys)before.cards[id]=card(10,{confirm:true});
+  assert.equal(P.validate(before,ids,words).cards[keys[0]].confirm,true);
+  before.todayIds=[keys[0]];before.activity[d]={[keys[0]]:{ok:true,at:1}};before.days[d]=[1,1];before.rdays=[d];
+  P.bump(before,'phone','reviews');
+  const s=structuredClone(before);s.todayIds=keys.slice();s.days[d]=[1,2];s.activity[d][keys[1]]={ok:false,at:20};
+  for(const id of keys)s.cards[id]=card(20);
+  P.bump(s,'phone','reviews');const stale=structuredClone(s);
+  const c={S:s,Progress:P,COUNTER_DEVICE:'phone',LAST_GRADE:{state:before,round:keys.map((id,i)=>({id,counted:!!i,at:20}))},cancelAuto(){},dayKey:day,today:()=>d,store:{set(){}},SKEY:'test',showCard(){},toast(){},tr:f=>f};
+  vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function undoGrade(){'),source.indexOf('// meaning and recall cards'))+'undoGrade();',c);
+  for(const state of [s,P.merge(s,stale,day)]){
+    for(const id of keys)assert.equal(state.cards[id].confirm,true);
+    assert.equal(state.nrev,1);assert.deepEqual([...state.days[d]],[1,1]);
+  }
+});

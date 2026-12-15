@@ -106,3 +106,29 @@ Une lecture tolérée mais privée de sa voyelle longue affiche une correction e
 suggère « Difficile » ; elle ne déclenche pas l’avance automatique d’une réponse
 parfaite. Les sens de kanji utiles au restaurant passent en premier ; le glossaire
 original reste disponible dans la fiche détaillée.
+
+### Révisions guidées et rappel
+
+Les cartes de lecture et de production déjà dues passent avant les indices du même mot.
+Une étape à une, six ou dix minutes attend son échéance. Si la file se vide entre-temps,
+l’écran propose une pause jusqu’au prochain rappel.
+
+- **Relier** devient possible après douze évaluations et attend quatre mots admissibles.
+  La manche évite les rappels imminents et les mots récents. Une association correcte
+  peut valider le sens dû, jamais la lecture libre. Une erreur de sens sans carte de sens
+  reste un exercice. Les cartes modifiées respectent le budget restant et s’annulent ensemble.
+- **Le mur** intervient plus souvent au début. À partir de trois réussites espacées et
+  d’un intervalle d’au moins sept jours, une répétition sur quatre est éligible au mur,
+  contre les répétitions impaires auparavant. Une carte en réapprentissage peut aussi le proposer.
+  Les distracteurs tiennent progressivement compte des caractères communs.
+- **Le mur et Quel plat ?** vérifient les images avant de permettre une réponse.
+  Si l’intervalle proposé après une réussite dépasse sept jours sur une carte déjà
+  apprise, une confirmation sans photo est prévue à sept jours. Le champ facultatif
+  `confirm` conserve cette obligation après synchronisation. Les paramètres de mémoire
+  restent ceux de la dernière évaluation ordinaire jusqu’à la confirmation.
+
+L’espacement et la distinction entre reconnaissance et production s’appuient sur
+[Kim et Webb](https://doi.org/10.1111/lang.12479) et
+[Yanagisawa](https://www.jstage.jst.go.jp/article/katejournal/30/0/30_11/_article/-char/en).
+Les seuils, la cadence et le délai de confirmation sont des choix de MenYomi à évaluer
+sur les réponses sans indice au premier essai, à délai comparable.

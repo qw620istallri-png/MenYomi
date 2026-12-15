@@ -30,3 +30,25 @@ test('photos are cached on first view and kept across app updates',async()=>{
   assert.equal(await (await response).text(),'photo');assert.equal(fetches,1);assert.deepEqual(opened,['menyomi-photos']);
   handlers.activate({waitUntil(p){work=p;}});await work;assert.deepEqual(deleted,['menyomi-old']);
 });
+
+test('stable words attract related dishes while alternate spellings and repeated photos stay out',()=>{
+  const src=fs.readFileSync('src/photos.js','utf8');
+  const keys=['親子丼','牛丼','天丼','味噌汁','水','鮨','寿司','親子どん'];
+  const c={S:{cards:{}},WMAP:Object.fromEntries(keys.map(k=>[k,[k,k,k]])),isKanji:()=>true,firstId:k=>'r:'+k,
+    photo:k=>[({'親子どん':'親子丼','鮨':'寿司'})[k]||k]};
+  vm.runInNewContext(src.slice(src.indexOf('function distractors'),src.indexOf('function confusion')),c);
+  const pick=()=>c.distractors('親子丼',keys,()=>.5,'m:親子丼');
+  c.S.cards['m:親子丼']={reps:5,ivl:18};
+  assert.deepEqual([...pick().slice(0,2)],['牛丼','天丼']);
+  assert.ok(!pick().includes('親子どん'));assert.equal(pick().length,5);
+});
+test('a single missing image replaces the entire exercise once, without grading',async()=>{
+  const src=fs.readFileSync('src/photos.js','utf8');
+  const c={setTimeout,clearTimeout};vm.runInNewContext(src.slice(src.indexOf('function requirePhotos'),src.indexOf('// « Quel plat')),c);
+  let replaced=0;const btn={},grid={isConnected:true,setAttribute(){},querySelectorAll:s=>s==='img'?[{decode:async()=>{}},{decode:async()=>{throw Error('offline')}}]:[btn]};
+  const el={querySelector:()=>grid,contains:()=>true};
+  c.requirePhotos(el,()=>replaced++);assert.equal(btn.disabled,true);
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(replaced,1);
+  grid.isConnected=false;c.requirePhotos(el,()=>replaced++);
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(replaced,1);
+});

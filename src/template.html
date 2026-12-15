@@ -1104,6 +1104,42 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
 }
 @media(prefers-reduced-motion:reduce){#idraw,#idraw.on,header.top,html.idle header.top{transition:none}}
 
+#v-revisions.busy .vhead:has(#undo-grade.round){display:block;margin:0 0 8px}
+#v-revisions.busy .vhead:has(#undo-grade.round) :is(.stats,.rctl>:not(#undo-grade)){display:none}
+#v-revisions.busy .rctl:has(#undo-grade.round){justify-content:end}
+#undo-grade.round{flex:0 0 auto;padding:8px 10px}
+#card .relend{flex-wrap:wrap;scroll-margin-bottom:70px}
+#card .confusion{border-left:3px solid var(--bad);padding:4px 12px;margin:12px 0;line-height:1.55}
+#card .confusion p{margin:4px 0}
+#card .solution{width:min(52%,210px);margin:14px auto 18px}
+#card .plank{scroll-margin-top:68px}
+#card .relhint{font-size:15px;line-height:1.35;margin:0 0 12px}
+#card :is(.relstrip,.relcol,.reltile,.relslot,.reltag){min-width:0;max-width:100%;overflow-wrap:anywhere}
+#card .relslot{grid-template-columns:minmax(0,1fr);color:#553219}
+#card .relslot .reltag{box-sizing:border-box;line-height:1.25}
+#card .reltz{border:0;padding:0;width:100%;display:block;cursor:pointer}
+#card :is(.reltz,.reltag,.ordtile,.reltile):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#card .relwall:has(+.reltray .sel) .reltz:hover{box-shadow:0 0 0 3px #1b1814}
+#card .relcol{grid-template-rows:auto repeat(4,1fr)}
+@media(max-width:699px){
+  #card .relwall.widewords{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}
+  #card .widewords .reltz{height:142px}
+  #card .widewords .reltz .relst{left:auto;right:4px;margin:0}
+  #card .widewords .relslot{min-height:44px}
+  #card .widewords .relslot .reltag{min-height:44px}
+  #card .wallg.corrected .phl{display:none}
+}
+@media(max-height:720px) and (max-width:699px){
+  #card .reltz{height:128px}
+  #card .reltray{gap:9px 6px}
+}
+@media(min-width:1000px){
+  #card .ord{max-width:680px;margin-inline:auto}
+  #card:has(.ord) .oq{max-width:680px;margin-inline:auto!important}
+  #card .wallg:not(:has(.done)) .phr{align-self:center}
+  #card .wallg .plank{justify-content:center}
+  #card .solution{display:none}
+}
 </style>
 
 <div id="ground" aria-hidden="true"></div>
@@ -1817,7 +1853,8 @@ const COUNTER_DEVICE=crypto.randomUUID();
 const DAY0=4; const dayKey=Scheduler.dayKey;
 const today=()=>dayKey(Date.now());
 const dayStart=n=>Scheduler.dayStart(n),dueIn=ivl=>Scheduler.dueIn(ivl);
-function rollDay(){ if(S.day!==today()){ S.day=today(); S.newToday=0; S.newBase=0; S.extraNew=0; S.todayIds=[]; return true; } return false; } rollDay();
+let EXTRA_REV=0;
+function rollDay(){ if(S.day!==today()){ EXTRA_REV=0; S.day=today(); S.newToday=0; S.newBase=0; S.extraNew=0; S.todayIds=[]; return true; } return false; } rollDay();
 S.todayIds=S.todayIds||[]; S.extraNew=S.extraNew||0; let SESSION=null, TESTRES=null; let SKON=false; try{ SKON=localStorage.getItem('menyomi.skills')==='1'; }catch(e){}
 const CORE_ORDER=['定食','焼鳥','唐揚げ','刺身','枝豆','冷奴','味噌汁','生ビール','日本酒','焼魚','親子丼','牛丼','天丼','ご飯','大盛','並','お品書き','本日のおすすめ','飲物','焼物','揚物','一品料理','麺類','醤油ラーメン','味噌ラーメン','塩ラーメン','餃子','炒飯','蕎麦','ざる蕎麦','うどん','天ぷら'];
 // restaurant phrases: written notices and spoken formulas; kana-only ones get a meaning card only
@@ -1846,19 +1883,31 @@ const copySession=x=>x?{...x,q:x.q.slice(),...(x.seen?{seen:new Set(x.seen)}:{})
 function rememberGrade(id){ LAST_GRADE={id,state:structuredClone(S),session:copySession(SESSION),counted:false}; }
 function undoGrade(){
   if(!LAST_GRADE) return; cancelAuto(); const u=LAST_GRADE; LAST_GRADE=null;
-  const now=Math.max(Date.now(),(S.cards[u.id]?.at||0)+1);
-  if(u.state.cards[u.id]) S.cards[u.id]={...u.state.cards[u.id],at:now};
-  else { delete S.cards[u.id]; S.removed[u.id]=now; }
-  const d=u.state.day||today();
-  if(S.day===d){S.newToday=(S.newBase||0)+Object.values(S.cards).filter(c=>c.introduced&&dayKey(c.introduced)===d).length;if(!u.state.todayIds.includes(u.id))S.todayIds=S.todayIds.filter(id=>id!==u.id);}
-  if(u.counted){
-    Progress.bump(S,COUNTER_DEVICE,'undone');
-    delete (S.activity[d]||{})[u.id];(S.activityRemoved[d]||={})[u.id]=now;
-    const es=Object.values(S.activity[d]||{}),base=S.legacyDays[d]||[0,0];
-    S.days[d]=[base[0]+es.filter(e=>e.ok).length,base[1]+es.length];
-    if(!S.days[d][1]){(S.rdaysRemoved||={})[d]=now;S.rdays=Progress.reviewDays(S);}
+  const restore=(id,counted)=>{
+    const now=Math.max(Date.now(),(S.cards[id]?.at||0)+1);
+    if(u.state.cards[id]) S.cards[id]={...u.state.cards[id],at:now};
+    else { delete S.cards[id]; S.removed[id]=now; }
+    const d=u.state.day||today();
+    if(S.day===d){S.newToday=(S.newBase||0)+Object.values(S.cards).filter(c=>c.introduced&&dayKey(c.introduced)===d).length;if(!u.state.todayIds.includes(id))S.todayIds=S.todayIds.filter(x=>x!==id);}
+    if(counted){
+      Progress.bump(S,COUNTER_DEVICE,'undone');
+      delete (S.activity[d]||{})[id];(S.activityRemoved[d]||={})[id]=now;
+      const es=Object.values(S.activity[d]||{}),base=S.legacyDays[d]||[0,0];
+      S.days[d]=[base[0]+es.filter(e=>e.ok).length,base[1]+es.length];
+      if(!S.days[d][1]){(S.rdaysRemoved||={})[d]=now;S.rdays=Progress.reviewDays(S);}
+    }
+  };
+  if(u.round){
+    const stale=u.round.some(entry=>S.cards[entry.id]?.at!==entry.at);
+    if(stale){
+      renderStats();toast(tr('Manche modifiée sur un autre appareil.','Round changed on another device.'));return;
+    }
+    for(const entry of u.round) restore(entry.id,entry.counted);
+    REPLAY_ID=null;
+  } else {
+    restore(u.id,u.counted);
+    REPLAY_ID=u.id; SESSION=copySession(u.session); if(!SESSION) S.queue=[u.id,...S.queue.filter(id=>id!==u.id)];
   }
-  REPLAY_ID=u.id; SESSION=copySession(u.session); if(!SESSION) S.queue=[u.id,...S.queue.filter(id=>id!==u.id)];
   store.set(SKEY,S); showCard(); toast(tr('Dernière évaluation annulée.','Last rating undone.'));
 }
 
@@ -1873,19 +1922,35 @@ const isFirst=id=>id[0]!=='w'&&id===firstId(id.slice(2));
 // and at most revCap() reviews a day, most overdue first; the rest wait for the next days unless the learner keeps going
 const backlog=(now=Date.now())=>CARDS.filter(id=>{ const c=S.cards[id]; return c&&c.reps>0&&c.due<=now; }).length;
 function newQuota(b=backlog()){ const n=S.newPer; return (b>n*3?0:b>n*1.5?Math.ceil(n/2):n)+(S.extraNew||0); }
-let EXTRA_REV=0; const revCap=()=>S.newPer*8+EXTRA_REV;
+const revCap=()=>S.newPer*8+EXTRA_REV;
 const revsToday=()=>S.todayIds.filter(id=>{ const c=S.cards[id]; return c&&!(c.introduced&&dayKey(c.introduced)===today()); }).length;
 const capped=id=>S.cards[id].reps===0||S.todayIds.includes(id);
 function newPool(){ const all=CARDS.filter(id=>!S.cards[id]&&canIntro(id)), quota=newQuota(), half=Math.ceil(quota/2);
   const words=Object.entries(S.cards).filter(([id,c])=>c.introduced&&dayKey(c.introduced)===today()&&isFirst(id)).length, follow=Math.max(0,S.newToday-words);
   const firsts=all.filter(isFirst), others=all.filter(id=>!isFirst(id));
   if(follow>=quota-half&&firsts.length) return firsts; if(words>=half&&others.length) return others; return all; }
+// For one word, ask for production before showing its reading or spelling.
+function recallFirst(due){
+  const words=new Set(due.filter(id=>/^[rp]:/.test(id)).map(id=>id.slice(2)));
+  return due.filter(id=>!(/^[mkh]:/.test(id)&&words.has(id.slice(2))));
+}
 function nextCard(){ if(REPLAY_ID) return REPLAY_ID; if(SESSION){ if(SESSION.q.length) return SESSION.q[0]; endSession(); } const now=Date.now(); let due=CARDS.filter(id=>S.cards[id]&&S.cards[id].due<=now).sort((a,b)=>S.cards[a].due-S.cards[b].due); if(revsToday()>=revCap()) due=due.filter(capped);
+  due=recallFirst(due);
   const qd=(S.queue||[]).find(id=>!S.cards[id]&&CARDS.includes(id)); const nw=S.newToday<newQuota()? newPool().slice(0,40).filter((id,i,l)=>id[0]!=='w'||!l.slice(0,i).some(o=>o[0]==='r'&&o.includes(id[2]))) : [];
   const lk=(RECENT[RECENT.length-1]||'')[0], pickFresh=l=>l.find(id=>fresh(id)&&id[0]!==lk)||l.find(fresh); const f=pickFresh(due)||(qd&&fresh(qd)?qd:null)||pickFresh(nw); if(f) return f;
   if(due.length) return due[0]; if(qd) return qd; if(nw.length) return nw[0];
-  const soon=CARDS.filter(id=>S.cards[id]&&S.cards[id].due<=now+20*MIN&&(revsToday()<revCap()||capped(id))).sort((a,b)=>S.cards[a].due-S.cards[b].due); return soon.find(fresh)||soon[0]||null; }
-function schedule(c,g){return Scheduler.schedule(c,g);}
+  return null;
+}
+// Do not turn a 1/6/10 minute learning step into an immediate repeat.
+function pendingStep(now){
+  const room=revsToday()<revCap();
+  return CARDS.reduce((next,id)=>{
+    const c=S.cards[id];
+    if(!c||c.due<=now||c.due>now+20*MIN||(!room&&!capped(id)))return next;
+    return Math.min(next,c.due);
+  },Infinity);
+}
+function schedule(c,g,guided=false){return Scheduler.review(c,g,guided);}
 const fmtDelay=ms=>{const m=ms/MIN; if(m<60) return Math.round(m)+' min'; const d=ms/DAY; if(d<1) return Math.round(m/60)+' h'; if(d<30) return Math.round(d)+tr(' j',' d'); return Math.round(d/30)+tr(' mois',' mo');};
 // next card: the old one fades up and out, the new one settles in (short, so the flow stays quick)
 let SWAP=false;
@@ -1897,9 +1962,9 @@ function swapCard(){ const el=document.getElementById('card'); const still=match
     el.animate([{opacity:0,transform:'translateY(10px)',filter:'blur(1.5px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'}); out.cancel();
     const h2=el.offsetHeight; if(Math.abs(h2-h)>4&&!PHONE()&&!el.classList.contains('donecard')) el.animate([{minHeight:h+'px'},{minHeight:h2+'px'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'}); };
   out.onfinish=go; out.oncancel=()=>{ if(SWAP){ SWAP=false; showCard(); } }; }
-function grade(id,g){ if(SWAP) return; rememberGrade(id); if(!SESSION) seen(id); REPLAY_ID=null; cancelAuto(); if(SESSION){ if(SESSION.test&&!SESSION.seen.has(id)){ SESSION.seen.add(id); SESSION.n++; if(g===0){ S.cards[id]=schedule(S.cards[id],0); store.set(SKEY,S); } else SESSION.ok++; }
+function grade(id,g,guided=false){ if(SWAP) return; rememberGrade(id); if(!SESSION) seen(id); REPLAY_ID=null; cancelAuto(); if(SESSION){ if(SESSION.test&&!SESSION.seen.has(id)){ SESSION.seen.add(id); SESSION.n++; if(g===0){ S.cards[id]=schedule(S.cards[id],0); store.set(SKEY,S); } else SESSION.ok++; }
     SESSION.q.shift(); if(g===0) SESSION.q.push(id); swapCard(); return; }
-  RELN++; const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); LAST_GRADE.counted=true; } store.set(SKEY,S); swapCard(); }
+  RELN++; const introduced=S.cards[id]?.introduced||(!S.cards[id]?Date.now():undefined); if(!S.cards[id]) S.newToday++; S.cards[id]=schedule(S.cards[id],g,guided); if(introduced) S.cards[id].introduced=introduced; if(!S.todayIds.includes(id)){ S.todayIds.push(id); logDay(g>=2,id); LAST_GRADE.counted=true; } store.set(SKEY,S); swapCard(); }
 // one entry per day: [right at first try, cards seen]; rdays keeps every day with a review for good (no streaks: only the total counts)
 function logDay(ok,id){ if(id){ const entries=S.activity[today()]||(S.activity[today()]={}); entries[id]||={ok,at:Date.now()}; const dates=Object.keys(S.activity).sort(); while(dates.length>90) delete S.activity[dates.shift()]; } const d=S.days||(S.days={}); const k=today(); const e=d[k]||(d[k]=[0,0]); e[1]++; S.rdays=S.rdays||[]; if(!S.rdays.includes(k)){ S.rdays.push(k); S.rdays.sort(); } (S.rdaysAt||={})[k]=Math.max(Date.now(),(S.rdaysRemoved?.[k]||0)+1); Progress.bump(S,COUNTER_DEVICE,'reviews'); if(ok) e[0]++; const ks=Object.keys(d).sort(); while(ks.length>90) delete d[ks.shift()]; }
 function redoToday(){ REPLAY_ID=null; LAST_GRADE=null; TESTRES=null; SESSION={q:shuffle(rng(newSeed()),S.todayIds.slice())}; showCard(); }
@@ -1931,10 +1996,13 @@ let FXC=null; function playFx(ok,ctx){ const c=ctx||(FXC||(FXC=new (window.Audio
 const buzz=ok=>{ try{ if(VIB_ON()&&navigator.vibrate&&matchMedia('(pointer:coarse)').matches) navigator.vibrate(ok?18:[28,70,28]); }catch(e){} try{ if(SOUND_ON()) playFx(ok); }catch(e){} };
 function toGrades(){ cancelAuto(); const s=document.querySelector('#card .grades .sug'); const g0=s?+s.dataset.g:0; if(s) buzz(g0>=2);
   // phone: the check button turns into "Next", which takes the suggested grade
+  if(PHONE()&&document.querySelector('#card .solution')){
+    document.querySelector('#card .plank').scrollIntoView({block:'start'});return;
+  }
   if(PHONE()&&s){ const b=document.querySelector('#card form.answerbar button[type=submit], #card #wcheck'); if(b){ b.disabled=false; b.classList.add('gonext'); b.innerHTML=tr('Suivant →','Next →'); b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); if(document.body.contains(s)) s.click(); }; } }
   if(s&&g0>=2){ const tok=cardShownAt; s.classList.add('auto'); autoT=setTimeout(()=>{ autoT=null; if(cardShownAt===tok&&document.body.contains(s)&&!dlg.open) s.click(); },1900); return; }
   if(!PHONE()){ const g=document.querySelector('#card .grades'); if(g&&g.getBoundingClientRect().bottom>innerHeight) setTimeout(()=>g.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),80); return; } const g=document.querySelector('#card .grades'); if(g) setTimeout(()=>g.scrollIntoView({block:'end',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),80); }
-function gradeButtons(id,sug){ const lab=LANG==='en'?['Again','Hard','Good','Easy']:['À revoir','Difficile','Bien','Facile']; return `<div class="grades">${lab.map((l,g)=>`<button data-g="${g}"${g===sug?' class="sug"':''}><kbd class="k">${g+1}</kbd>${l}<small>${SESSION?(g===0?(SESSION.test?tr('remise en révision','back to reviews'):tr('encore une fois','once more')):(SESSION.test?tr('test','test'):tr('entraînement','practice'))):tr('dans ','in ')+fmtDelay(schedule(S.cards[id],g).due-Date.now())}</small></button>`).join('')}</div>`; }
+function gradeButtons(id,sug,guided=false){ const lab=LANG==='en'?['Again','Hard','Good','Easy']:['À revoir','Difficile','Bien','Facile']; return `<div class="grades">${lab.map((l,g)=>`<button data-g="${g}"${g===sug?' class="sug"':''}><kbd class="k">${g+1}</kbd>${l}<small>${SESSION?(g===0?(SESSION.test?tr('remise en révision','back to reviews'):tr('encore une fois','once more')):(SESSION.test?tr('test','test'):tr('entraînement','practice'))):tr('dans ','in ')+fmtDelay(schedule(S.cards[id],g,guided).due-Date.now())}</small></button>`).join('')}</div>`; }
 function renderStats(){ renderSkills(); const now=Date.now(); const dueAll=CARDS.filter(id=>S.cards[id]&&S.cards[id].due<=now), dueL=dueAll.filter(capped).length, due=dueL+Math.min(dueAll.length-dueL,Math.max(0,revCap()-revsToday())); const learned=CARDS.filter(id=>S.cards[id]&&S.cards[id].reps>0).length;
   const nw=Math.max(0,Math.min(newQuota()-S.newToday, CARDS.filter(id=>!S.cards[id]&&canIntro(id)).length)); const t=S.todayIds.length;
   const prog=`<button class="stat stog${SKON?' on':''}" id="skbtn" aria-expanded="${SKON}" aria-controls="skwrap" title="${tr('Progression','Progress')}"><b>${learned}<small>/${CARDS.filter(id=>S.cards[id]||id[0]!=='w'||wOpen(id[2])).length}</small></b><span>${tr('cartes apprises','cards learned')} <span class="car" aria-hidden="true">▾</span></span></button>`;
@@ -1945,7 +2013,11 @@ function renderStats(){ renderSkills(); const now=Date.now(); const dueAll=CARDS
   c.innerHTML= SESSION? ''
     : `${t?`<button class="btn" id="rredo" title="${tr('Refaire les cartes du jour','Redo today’s cards')}">${tr('Refaire','Redo')} ${t}</button>`:''}<button class="btn" id="rnext" title="${tr('Ajouter des nouvelles cartes aujourd’hui','Add new cards today')}">+${S.newPer} ${tr('cartes','cards')}</button><button class="btn" id="rtest"${known?'':' disabled'} title="${tr('Des cartes au hasard parmi celles apprises','Random cards among the learned ones')}">${tr('Me tester','Test me')}</button>${TESTRES?`<span class="tres">${tr('Test','Test')} ${TESTRES.ok}/${TESTRES.n}</span>`:''}`;
   if(LAST_GRADE) c.insertAdjacentHTML('beforeend',`<button class="btn k" id="undo-grade" title="${tr('Annuler la dernière évaluation','Undo the last rating')}">${tr('Annuler','Undo')}</button>`);
-  if(c.querySelector('#undo-grade')) c.querySelector('#undo-grade').onclick=undoGrade;
+  const undo=c.querySelector('#undo-grade');
+  if(undo){
+    undo.onclick=undoGrade;
+    if(LAST_GRADE.round)undo.classList.add('round');
+  }
   const b=id=>c.querySelector(id); if(b('#rstop')) b('#rstop').onclick=()=>{ endSession(); showCard()}; if(b('#rredo')) b('#rredo').onclick=redoToday; if(b('#rnext')) b('#rnext').onclick=nextSet; if(b('#rtest')) b('#rtest').onclick=testMe; }
 function endSession(){ if(SESSION&&SESSION.test&&SESSION.n) TESTRES={ok:SESSION.ok,n:SESSION.n}; SESSION=null; }
 function testMe(){ REPLAY_ID=null; LAST_GRADE=null; const pool=CARDS.filter(id=>S.cards[id]&&S.cards[id].reps>0); if(!pool.length) return; TESTRES=null; SESSION={q:shuffle(rng(newSeed()),pool).slice(0,20),test:true,ok:0,n:0,seen:new Set()}; showCard(); }
@@ -1975,12 +2047,27 @@ function fitStage(){ const vr=document.getElementById('v-revisions'); if(!DESK()
   if(scrollY>0&&vr.classList.contains('on')) scrollTo(0,0); const el=document.getElementById('card'); const z=parseFloat(getComputedStyle(document.querySelector('.wrap')).zoom)||1;
   const top=el.getBoundingClientRect().top+scrollY; vr.style.setProperty('--stH',Math.round(clamp((innerHeight-top)/z-74,220,820))+'px'); }
 addEventListener('resize',()=>{ clearTimeout(fitStage._t); fitStage._t=setTimeout(()=>{ const vr=document.getElementById('v-revisions'); if(vr.classList.contains('busy')&&DESK()){ const before=vr.style.getPropertyValue('--stH'); fitStage(); /* Pad ResizeObserver preserves in-progress ink. */ } },250); });
+let dueTimer=0;
 function showCard(){
+  clearTimeout(dueTimer);
   if(reviewPad){ reviewPad.destroy(); reviewPad=null; }
   if(rollDay()) store.set(SKEY,S); renderStats(); if(curAnim) curAnim.stop=true; cardShownAt=performance.now(); setTimeout(()=>document.querySelectorAll('#card .answerbar').forEach(f=>{ const i=f.querySelector('mny-ans'); const u=()=>f.classList.toggle('empty',!i.value.trim()); i.addEventListener('input',u); u(); }),0); setTimeout(()=>{ if(KBD_DESK()&&(location.hash===''||location.hash==='#revisions')) focusAns(); },60);
   const el=document.getElementById('card'); const id=nextCard(); el.classList.remove('wcard','donecard','intro'); el.style.marginTop='';
   { const vr=document.getElementById('v-revisions'); vr.classList.toggle('busy',!!id); vr.classList.toggle('sess',!!SESSION); if(id) fitStage(); }
-  if(id&&!SESSION&&!REPLAY_ID&&RELN>=REL_EVERY){ const ws=relierWords(rng(newSeed())); if(ws){ RELN=0; showRelier(el,ws); return; } }
+  if(id&&!SESSION&&!REPLAY_ID&&RELN>=REL_EVERY&&revsToday()<revCap()){
+    const ws=relierWords(rng(newSeed()),Date.now(),id); if(ws){ RELN=0; showRelier(el,ws); return; } }
+  if(!id){
+    const now=Date.now(),due=pendingStep(now);
+    if(Number.isFinite(due)&&!(revsToday()>=revCap()&&CARDS.some(x=>S.cards[x]?.due<=now&&!capped(x)))){
+      el.classList.add('donecard');
+      const when=new Date(due).toLocaleTimeString(LANG==='en'?'en-GB':'fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      el.innerHTML=`<h2>${tr('Petite pause','Short break')}</h2><p role="status">${tr('Prochaine carte à','Next card at')} ${when}</p>
+        <div class="drow"><a class="btn" href="#menu">${tr('Menus','Menus')}</a><button class="btn k" id="moreNew">+${S.newPer} ${tr('cartes','cards')}</button></div>`;
+      el.querySelector('#moreNew').onclick=nextSet;
+      dueTimer=setTimeout(()=>{if(el.querySelector('#moreNew')&&document.getElementById('v-revisions').classList.contains('on'))showCard();},due-now+50);
+      return;
+    }
+  }
   if(!id){ const t=S.todayIds.length; const held=CARDS.filter(x=>S.cards[x]&&S.cards[x].due<=Date.now()&&!capped(x)).length; const now=Date.now(); const dd=(S.days||{})[today()]||[0,0]; const nd=reviewDays().size, fresh=checkStamps();
     const words=[...new Set(S.todayIds.map(i=>i.slice(2)))].filter(w=>WMAP[w]);
     el.innerHTML=`<h2>${tr('Terminé','All done')} <span class="jp">お疲れ様</span></h2>
@@ -1997,8 +2084,8 @@ function showCard(){
       if(lsGet('menyomi.donest')!==tk||fresh.length){ lsSet('menyomi.donest',tk); st.classList.add('stland'); setTimeout(()=>{ try{ if(VIB_ON()&&navigator.vibrate&&matchMedia('(pointer:coarse)').matches) navigator.vibrate(fresh.length?[40,40,90]:40); }catch(e){} try{ if(SOUND_ON()) playFx(true); }catch(e){} },260); } }
     stampDot(); centerDone(); return; }
   const isNew=!S.cards[id], kind=id[0], key=id.slice(2);
-  if(kind==='m' && !isNew && !isPhrase(key) && Math.random()<0.3 && wallTurn(key)){ showWall(el,id,key); return; }
-  if(kind==='m' && !isNew && !isPhrase(key) && Math.random()<0.4 && huntPool(key).length>=3){ showHunt(el,id,key); return; }
+  if(kind==='m' && !isNew && !S.cards[id].confirm && !isPhrase(key) && wallPractice(S.cards[id]) && wallTurn(key)){ showWall(el,id,key); return; }
+  if(kind==='m' && !isNew && !S.cards[id].confirm && !isPhrase(key) && Math.random()<0.4 && huntPool(key).length>=3){ showHunt(el,id,key); return; }
   // first time a word is met: it is shown with its reading and meaning, the test comes back a minute later
   const first=isNew&&!SESSION&&!REPLAY_ID&&(kind==='r'||(kind==='m'&&!CARDS.includes('r:'+key)))&&!!WMAP[key];
   el.classList.toggle('intro',first);
@@ -2095,8 +2182,8 @@ function reviewDoodle(key,r,m){ if(r()>.22||m.tool==='chalk'&&r()<.5) return nul
   return {ch:DCH[id],pre:['arrow','nijumaru','kira'].includes(id)&&r()<.6,col}; }
 // ---------- meaning card: the handwritten word, four meanings to choose from
 function showMeaning(el,id,key,isNew){ const w=WMAP[key]; const r=rng(newSeed());
-  const pool=(isPhrase(key)? [...PH.talk.includes(key)?PH.talk:PH.signs] : [...new Set([...huntPool(key),...WORDS.map(x=>x[0])])]).filter(x=>WMAP[x]&&WMAP[x][2]!==w[2]); const ds=[]; const seenM=new Set([w[2]]);
-  for(const x of shuffle(r,pool)){ const m=WMAP[x][2]; if(!seenM.has(m)){ seenM.add(m); ds.push(m); } if(ds.length>=3) break; }
+  const pool=(isPhrase(key)? [...PH.talk.includes(key)?PH.talk:PH.signs] : [...new Set([...huntPool(key),...WORDS.map(x=>x[0])])]).filter(x=>WMAP[x]&&WMAP[x][2]!==w[2]); const byMeaning=new Map(), ds=[]; const seenM=new Set([w[2]]);
+  for(const x of distractors(key,pool,r,id)){ const m=WMAP[x][2]; if(!seenM.has(m)){ seenM.add(m); byMeaning.set(m,x); ds.push(m); } if(ds.length>=3) break; }
   const opts=shuffle(r,[w[2],...ds]);
   el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Sens','Meaning')}</span><span class="mono" id="mhand" style="color:var(--mute)"></span></div>
     <div class="stage" id="mst" style="min-height:0;padding-block:22px"><canvas id="mc"></canvas></div>
@@ -2105,26 +2192,27 @@ function showMeaning(el,id,key,isNew){ const w=WMAP[key]; const r=rng(newSeed())
   const m=pick(r,MEDIA); const preset=pick(r,['kaisho','hurry','gyosho']); const box=el.querySelector('#mst').clientWidth-52; const n=[...key].length;
   const mvh=PHONE()? el.querySelector('#mst').clientHeight-20 : DESK()? el.querySelector('#mst').clientHeight-64 : innerHeight*0.36; const size=Math.floor(clamp(m.v? Math.min(120,mvh/(n*0.95+0.6)) : Math.min(160,box/(n*0.95+0.6)),n>6?24:44,160));
   if(!receiptStage(el.querySelector('#mst'),key,r,false,r()<.35)){ const dd=reviewDoodle(key,r,m), txt=dd?(dd.pre?dd.ch+key:key+dd.ch):key; textCanvas(el.querySelector('#mc'),txt,{seed:newSeed(),writer:makeWriter(r,preset,m.tool),size:dd?Math.floor(size*(n*0.95+0.6)/((n+1)*0.95+0.6)):size,vertical:m.v,surface:m.surface,color:m.color,dcolor:dd&&dd.col,pad:0.35}); }
-  let tries=0, done=false;
+  let tries=0, done=false,wrong=null;
   const finish=ok=>{ done=true; el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
-    el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${hasKanji(key)?esc(w[1]):''}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
+    el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${hasKanji(key)?esc(w[1]):''}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${confusion(key,wrong)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
     el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
   el.querySelectorAll('#mch button').forEach(b=>b.onclick=()=>{ if(done) return; tries++; const ok=opts[+b.dataset.i]===w[2];
-    if(ok){ b.classList.add('good'); finish(tries===1); } else { b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(w[2])}"]`).classList.add('good'); finish(false); } } }); }
+    if(ok){ b.classList.add('good'); finish(tries===1); } else { wrong??=byMeaning.get(opts[+b.dataset.i]); b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(w[2])}"]`).classList.add('good'); finish(false); } } }); }
 
 // from the sound to the spelling: hear or read the word, pick how it is written among look-alikes
-function showKanjiPick(el,id,key,isNew){ if(ordFits(WMAP[key])&&ordTurn(id)){ showKanaOrder(el,id,key,isNew); return; } if(photoPickTurn(id,key)){ showPhotoPick(el,id,key,isNew); return; } const w=WMAP[key]; const r=rng(newSeed()); const kk=[...key].filter(c=>isKanji(c)), n=[...key].length;
+function showKanjiPick(el,id,key,isNew,noPhoto=false){ if(!S.cards[id]?.confirm&&ordFits(WMAP[key])&&ordTurn(id)){ showKanaOrder(el,id,key,isNew); return; } if(!noPhoto&&!S.cards[id]?.confirm&&photoPickTurn(id,key)){ showPhotoPick(el,id,key,isNew); return; } const w=WMAP[key]; const r=rng(newSeed()); const kk=[...key].filter(c=>isKanji(c)), n=[...key].length;
   const cand=WORDS.filter(x=>x[0]!==key&&/[一-鿿]/.test(x[0])&&x[1]!==w[1]).map(x=>{ const cs=[...x[0]]; return [x[0], cs.filter(c=>kk.includes(c)).length*3+(cs.length===n?1:0)+(x[0][0]===key[0]?1:0)+(isPhrase(x[0])===isPhrase(key)?2.5:0)+r()*1.5]; }).sort((a,b)=>b[1]-a[1]);
-  const ds=[]; for(const [x] of cand){ if(!ds.some(d=>d===x)) ds.push(x); if(ds.length>=9) break; } const opts=shuffle(r,[key,...shuffle(r,ds).slice(0,3)]);
+  const ds=distractors(key,cand.slice(0,24).map(([x])=>x),r,id);
+  const opts=shuffle(r,[key,...ds.slice(0,3)]);
   el.innerHTML=`<div class="cardhead"><span class="pill${isNew?' y':''}">${isNew?tr('Nouveau · ','New · '):''}${tr('Kanji','Kanji')}</span></div>
     <div class="quest kq" style="margin:0 0 12px"><span class="q">${tr('Comment s’écrit','How do you write')}</span><b lang="ja">${esc(w[1])}<small>${esc(toRomaji(w[1]))}</small></b>${sayBtn(w[0],w[1])}</div>
     <div class="choices kch" id="mch">${opts.map((x,i)=>`<button type="button" data-i="${i}"><kbd class="k">${i+1}</kbd><span lang="ja">${esc(x)}</span></button>`).join('')}</div><div id="mans" style="margin-top:16px"></div>`;
-  let tries=0, done=false;
+  let tries=0, done=false,wrong=null;
   const finish=ok=>{ done=true; el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
-    el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="mn">${esc(w[2])}</div></div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
+    el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="mn">${esc(w[2])}</div></div>${confusion(key,wrong)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
     el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
   el.querySelectorAll('#mch button').forEach(b=>b.onclick=()=>{ if(done) return; tries++; const ok=opts[+b.dataset.i]===key;
-    if(ok){ b.classList.add('good'); finish(tries===1); } else { b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(key)}"]`).classList.add('good'); finish(false); } } }); }
+    if(ok){ b.classList.add('good'); finish(tries===1); } else { wrong??=opts[+b.dataset.i]; b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(key)}"]`).classList.add('good'); finish(false); } } }); }
 
 // how far each skill has come: reading, meaning, recalling the word, writing
 function renderSkills(){ const host=document.getElementById('skills'), wr=document.getElementById('skwrap'); if(!host||!wr||wr.hidden) return; const now=Date.now();
@@ -2147,7 +2235,7 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing
   const v=document.getElementById('v-revisions'); if(!v||v.hidden||getComputedStyle(v).display==='none') return; const card=document.getElementById('card');
   const t=e.target; const typing=t&&(t.tagName==='INPUT'||t.tagName==='MNY-ANS')&&!t.disabled; if(t&&(t.tagName==='SELECT'||t.tagName==='TEXTAREA')) return;
   const grades=[...card.querySelectorAll('.grades button')];
-  if(e.key==='Enter'){ if(performance.now()-cardShownAt<450){ e.preventDefault(); return; }
+  if(e.key==='Enter'){ if(t?.id==='undo-grade')return; if(performance.now()-cardShownAt<450){ e.preventDefault(); return; }
     if(grades.length){ e.preventDefault(); (card.querySelector('.grades .sug')||grades[2]).click(); return; }
     const got=card.querySelector('#rgot'); if(got){ e.preventDefault(); got.click(); return; }
     const rgo=card.querySelector('#relgo'); if(rgo){ e.preventDefault(); rgo.click(); return; }
@@ -2166,18 +2254,18 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing
 // ---------- review variant: find the dish among handwritten strips
 function huntPool(key){ const pool=new Set(); Object.values(TYPES).forEach(t=>{ if(t.sections.some(s=>s[1].includes(key))) t.sections.forEach(s=>s[1].forEach(w=>pool.add(w))); });
   const ok=w=>w!==key&&WMAP[w]&&/[一-鿿]/.test(w)&&WMAP[w][2]!==WMAP[key][2]; let l=[...pool].filter(ok); if(l.length<4) l=l.concat(WORDS.map(w=>w[0]).filter(ok)); return [...new Set(l)]; }
-function showHunt(el,id,key){ const w=WMAP[key]; const r=rng(newSeed()); const opts=shuffle(r,[key,...shuffle(r,huntPool(key)).slice(0,4)]);
+function showHunt(el,id,key){ const w=WMAP[key]; const r=rng(newSeed()); const opts=shuffle(r,[key,...distractors(key,huntPool(key),r,id).slice(0,4)]); if(opts.length<4)return showMeaning(el,id,key,false);
   el.innerHTML=`<div class="cardhead"><span class="pill b">${tr('Défi · trouver le plat','Challenge · find the dish')}</span></div>
     <div class="quest" style="margin:0;grid-template-columns:auto minmax(0,1fr)"><span class="q">${tr('Trouvez','Find')}</span><b>${esc(w[2])}</b></div>
     <div class="stage hunt" id="hst"></div><div id="hans"></div>`;
   const wr=makeWriter(r,pick(r,['kaisho','hurry','gyosho']),pick(r,['brush','brush','chisel'])); const surf=pick(r,['kinari','washi','wood','white']);
-  const host=el.querySelector('#hst'); let tries=0, done=false; const n=Math.max(...opts.map(o=>[...o].length)); const size=Math.round(clamp((DESK()&&host.clientHeight>200? host.clientHeight-90 : innerHeight*0.5)/(n*0.95+0.7),30,60));
-  const finish=ok=>{ el.querySelector('#hans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Trouvé du premier coup !','Found on the first try!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
+  const host=el.querySelector('#hst'); let tries=0, done=false,wrong=null; const n=Math.max(...opts.map(o=>[...o].length)); const size=Math.round(clamp((DESK()&&host.clientHeight>200? host.clientHeight-90 : innerHeight*0.5)/(n*0.95+0.7),30,60));
+  const finish=ok=>{ el.querySelector('#hans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Trouvé du premier coup !','Found on the first try!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${confusion(key,wrong)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
     el.querySelectorAll('#hans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
   opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='itm'; b.setAttribute('aria-label',tr('Plat ','Dish ')+(i+1)); b.title=String(i+1); const cv=document.createElement('canvas'); b.appendChild(cv); host.appendChild(b);
     textCanvas(cv,o,{seed:newSeed(),writer:wr,size,vertical:true,surface:surf,pad:0.32,valign:'start',minH:size*(n*0.95+0.75)});
     b.onclick=()=>{ if(done) return; tries++; if(o===key){ done=true; b.classList.add('good'); finish(tries===1); }
-      else { b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); if(tries>=2){ done=true; host.children[opts.indexOf(key)].classList.add('good'); finish(false); } } }; }); }
+      else { wrong??=o; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); if(tries>=2){ done=true; host.children[opts.indexOf(key)].classList.add('good'); finish(false); } } }; }); }
 
 // ---------- writing pad (user brush uses the same Tool)
 // live brush ribbon: the stroke is redrawn as one filled outline whose width follows pressure (or, for a finger, speed) and direction,
