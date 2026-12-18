@@ -1180,6 +1180,32 @@ html.night #ground,html[data-theme="dark"] #ground{opacity:1;mix-blend-mode:scre
   #card .rel-recap b{max-width:4em}
   #card .answerbar{scroll-margin:72px 0 84px}
 }
+.kanji-top{align-items:flex-start}
+.guide{font-size:17px;line-height:1.45;display:grid;gap:8px;overflow-wrap:anywhere}
+.guide:empty{display:none}
+.guide p,.guide-hint p{margin:0}
+.guide p b{font:600 13px var(--f-mono);text-transform:uppercase;letter-spacing:.04em;margin-right:.45em;color:var(--mute)}
+.guide .guide-memory b{color:#8f3925}
+.guide-refs{font-size:15px;color:var(--mute)}
+.guide-refs summary{cursor:pointer;width:fit-content;padding:3px 0}
+.guide-refs div{display:flex;flex-wrap:wrap;gap:6px 16px}
+.guide-refs a{color:var(--ink);text-underline-offset:3px;padding:4px 0}
+.guide-example{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;border-top:1px dashed var(--rule);padding-top:8px;margin-top:3px}
+.guide-example strong,.guide-hint strong{font:600 24px var(--f-jp)}
+.guide-example span:last-child{font-size:16px}
+.guide-hint{margin:8px 0 14px;line-height:1.45}
+.guide-hint summary{cursor:pointer;width:fit-content;padding:6px 0}
+.comp .k svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.comp .btn{font-size:14px;padding:4px 10px;min-height:36px}
+.comp>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+@media(max-width:720px){
+  #dlgbody:has(.kanji-top){padding:16px}
+  .kanji-top{gap:14px;display:grid;grid-template-columns:minmax(0,1fr)}
+  .kanji-top #dk{width:min(48vw,190px);margin:auto}
+  .kanji-top .mn{font-size:30px}
+  .kanji-top .rdg{font-size:16px;gap:3px 12px;overflow-wrap:anywhere}
+  .guide{font-size:16px}
+}
 </style>
 
 <div id="ground" aria-hidden="true"></div>
@@ -1377,13 +1403,13 @@ const isKanji = c => /[一-鿿〇]/.test(c);
 const isKana = c => /[぀-ヿ]/.test(c);
 const SMALLKANA = 'ゃゅょっぁぃぅぇぉャュョッァィゥェォ';
 const WORDS = DATA.words; const WMAP = Object.fromEntries(WORDS.map(w=>[w[0],w]));
-const MENU_MEANINGS={米:['riz','rice'],瓶:['bouteille','bottle'],生:['cru, frais ; pression (bière)','raw, fresh; draught (beer)'],並:['portion standard','regular portion'],盛:['portion, servir généreusement','portion, generous serving'],定:['fixé ; menu composé','fixed; set meal'],酒:['alcool, saké','alcohol, sake'],茶:['thé','tea'],牛:['bœuf','beef'],豚:['porc','pork'],鶏:['poulet','chicken'],魚:['poisson','fish'],貝:['coquillage','shellfish'],串:['brochette','skewer'],丼:['bol garni','rice bowl'],汁:['soupe, bouillon','soup, broth'],辛:['piquant','spicy'],焼:['griller, cuire','grill, roast'],揚:['frire','deep-fry'],煮:['mijoter','simmer']};
+const MENU_MEANINGS={卵:['œuf','egg'],休:['repos','rest'],氷:['glace','ice'],鮭:['saumon','salmon'],鯖:['maquereau','mackerel'],米:['riz','rice'],瓶:['bouteille','bottle'],生:['cru, frais ; pression (bière)','raw, fresh; draught (beer)'],並:['portion standard','regular portion'],盛:['portion, servir généreusement','portion, generous serving'],定:['fixé ; menu composé','fixed; set meal'],酒:['alcool, saké','alcohol, sake'],茶:['thé','tea'],牛:['bœuf','beef'],豚:['porc','pork'],鶏:['poulet','chicken'],魚:['poisson','fish'],貝:['coquillage','shellfish'],串:['brochette','skewer'],丼:['bol garni','rice bowl'],汁:['soupe, bouillon','soup, broth'],辛:['piquant','spicy'],焼:['griller, cuire','grill, roast'],揚:['frire','deep-fry'],煮:['mijoter','simmer']};
 function kInfo(c){
   const k=K[c], d=KD[c];
   const mean = k ? k[0] : d ? (kdMean(d,3) || FRO[c] || RADFR[c] || d[1].slice(0,3).join(', ')) : (FRO[c]||RADFR[c]||'');
   const on = k ? k[1] : d ? d[2].join('・') || '—' : '—';
   const kun = k ? k[2] : d ? d[3].map(x=>x.replace('.','(')+(x.includes('.')?')':'')).slice(0,4).join('・') || '—' : '—';
-  return {mean:MENU_MEANINGS[c]?MENU_MEANINGS[c][LANG==='en'?1:0]:mean, dictionaryMean:MENU_MEANINGS[c]?mean:'', on, kun, note: k?k[4]:'', comps:k?k[3]:null, jlpt:d?d[7]:null, grade:d?d[5]:null, strokes:KVG[c]?KVG[c].d.length:(d?d[4]:null)};
+  return {mean:MENU_MEANINGS[c]?MENU_MEANINGS[c][LANG==='en'?1:0]:mean, dictionaryMean:MENU_MEANINGS[c]&&mean!==MENU_MEANINGS[c][LANG==='en'?1:0]?mean:'', on, kun, note: k?k[4]:'', comps:k?k[3]:null, jlpt:d?d[7]:null, grade:d?d[5]:null, strokes:KVG[c]?KVG[c].d.length:(d?d[4]:null)};
 }
 function compMean(e){ if(MENU_MEANINGS[e])return MENU_MEANINGS[e][LANG==='en'?1:0]; if(K[e]) return K[e][0]; if(RADFR[e]) return RADFR[e]; const d=KD[e]; if(d) return kdMean(d,2)||FRO[e]||d[1].slice(0,2).join(', '); return FRO[e]||''; }
 
@@ -2037,7 +2063,12 @@ let FXC=null; function playFx(ok,ctx){ const c=ctx||(FXC||(FXC=new (window.Audio
 }
 // short buzz on phones: one tap for right, a double knock for wrong; plus the sound unless muted
 const buzz=ok=>{ try{ if(VIB_ON()&&navigator.vibrate&&matchMedia('(pointer:coarse)').matches) navigator.vibrate(ok?18:[28,70,28]); }catch(e){} try{ if(SOUND_ON()) playFx(ok); }catch(e){} };
-function toGrades(){ cancelAuto();
+function toGrades(key){ cancelAuto();
+  const grades=document.querySelector('#card .grades');
+  if(key&&grades?.querySelector('.sug[data-g="0"]')&&!document.querySelector('#card .guide-hint')){
+    const picked=document.querySelector('#card .confusion')?.dataset.picked;
+    grades.insertAdjacentHTML('beforebegin',correctionCue(key,picked));
+  }
   const comparison=document.querySelector('#card .confusion');
   if(comparison){
     const {right,picked}=comparison.dataset;
@@ -2167,7 +2198,7 @@ function showCard(){
         ${desk?'':'<div class="stage" style="min-height:0"><canvas id="pc"></canvas></div><div style="height:12px"></div>'}<div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${Study.reading(w,el.querySelector('#pin').value,res,note)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
       const ps=desk? el.querySelector('#pst') : a.querySelector('.stage'); if(desk) ps.hidden=false; const r=rng(newSeed()); const m=pick(r,MEDIA); const n=[...key].length; const box=ps.clientWidth-52; const pvh=desk? ps.clientHeight-64 : innerHeight*0.42;
       textCanvas(ps.querySelector('#pc'),key,{seed:newSeed(),writer:makeWriter(r,pick(r,['kaisho','hurry','gyosho']),m.tool),size:Math.floor(clamp(m.v?Math.min(desk?160:110,pvh/(n*0.95+0.6)):Math.min(desk?180:120,box/(n*0.95+0.6)),40,desk?180:120)),vertical:m.v,surface:m.surface,color:m.color,pad:0.32});
-      a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+      a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
     el.querySelector('#pform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#pin').value; if(!v.trim()){ if(PHONE()) reveal(null); else el.querySelector('#pin').focus(); return; }
       const alts=WORDS.filter(x=>x[2]===w[2]),matches=alts.filter(x=>checkAnswer(v,x[0],x[1])===true); reveal(!!matches.length,matches.length&&matches.every(x=>readingNote(v,x[0],x[1]))?readingNote(v,matches[0][0],matches[0][1]):''); };
     el.querySelector('#preveal').onclick=()=>reveal(null); return; }
@@ -2193,7 +2224,7 @@ function showCard(){
     const reveal=(res,note='')=>{ const a=el.querySelector('#rans'); el.querySelector('#rform').querySelectorAll('mny-ans,button').forEach(x=>x.disabled=true);
       a.innerHTML=`${note?`<p class="feedback near" role="status">${esc(note)}</p>`:res===true?'<p class="feedback ok" style="margin:0 0 10px">'+tr('Juste !','Correct!')+'</p>':res===false?`<p class="feedback ko" style="margin:0 0 10px">${tr('Pas tout à fait.','Not quite.')}</p>`:''}
         <div class="answer"><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${Study.reading(w,el.querySelector('#rin').value,res,note)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,res===true?(note?1:2):0)}`;
-      a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+      a.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
     el.querySelector('#rform').onsubmit=e=>{ e.preventDefault(); const v=el.querySelector('#rin').value; if(!v.trim()&&PHONE()){ reveal(null); return; } const r=checkAnswer(v,key,w[1]); if(r==null){el.querySelector('#rin').focus(); return;} reveal(r,readingNote(v,key,w[1])); };
     el.querySelector('#reveal').onclick=()=>reveal(null);
   } else {
@@ -2207,7 +2238,7 @@ function showCard(){
     const pad=reviewPad=new Pad(el.querySelector('#rpad'),key,{ghost:isNew,first:true,onFull:()=>{ const b=el.querySelector('#wcheck'); if(b&&!el.querySelector('#wgr .grades')) b.click(); }}); el.querySelector('#rpad').dataset.ready='1'; if(isNew) setTimeout(()=>{ if(document.body.contains(pad.el)) pad.animate(); },500);
     el.querySelector('#worder').onclick=()=>pad.animate(); el.querySelector('#whint').onclick=()=>pad.flashGhost(); el.querySelector('#wundo').onclick=()=>pad.undo(); el.querySelector('#wclear').onclick=()=>pad.clear();
     el.querySelector('#wcheck').onclick=()=>{ const res=pad.check(); el.querySelector('#wres').innerHTML=res.html; el.querySelector('#wgr').innerHTML=wordChips(key)+'<div style="height:12px"></div>'+gradeButtons(id,res.suggest);
-      el.querySelectorAll('#wgr .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+      el.querySelectorAll('#wgr .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
   }
 }
 
@@ -2240,7 +2271,7 @@ function showAbbr(el,id,key,isNew){ const w=WMAP[key]; const r=rng(newSeed());
   let tries=0, done=false;
   const finish=ok=>{ done=true; el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
     el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w" lang="ja">${esc(ABBR[key])} → ${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div><p class="hint" style="margin:10px 0 0">${tr('Katakana demi-largeur : les petits signes ﾞ et ﾟ suivent la syllabe au lieu d’y être attachés.','Half-width katakana: the small ﾞ and ﾟ marks follow the syllable instead of being attached.')}</p><div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
-    el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+    el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
   el.querySelectorAll('#mch button').forEach(b=>b.onclick=()=>{ if(done) return; tries++; const ok=opts[+b.dataset.i]===key;
     if(ok){ b.classList.add('good'); finish(tries===1); } else { Study.mistake(opts[+b.dataset.i]); b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(key)}"]`).classList.add('good'); finish(false); } } }); }
 // a small drawing beside the word now and then, in its own ink, as on the menus
@@ -2263,7 +2294,7 @@ function showMeaning(el,id,key,isNew){ const w=WMAP[key]; const r=rng(newSeed())
   let tries=0, done=false,wrong=null;
   const finish=ok=>{ done=true; el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
     el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${hasKanji(key)?esc(w[1]):''}${sayBtn(w[0],w[1])}</div>${roDiv(w)}<div class="mn">${esc(w[2])}</div></div>${confusion(key,wrong)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
-    el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+    el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
   el.querySelectorAll('#mch button').forEach(b=>b.onclick=()=>{ if(done) return; tries++; const ok=opts[+b.dataset.i]===w[2];
     if(ok){ b.classList.add('good'); finish(tries===1); } else { wrong??=byMeaning.get(opts[+b.dataset.i]); b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(w[2])}"]`).classList.add('good'); finish(false); } } }); }
 
@@ -2285,7 +2316,7 @@ function showKanjiPick(el,id,key,isNew,noPhoto=false){
   let tries=0, done=false,wrong=null;
   const finish=ok=>{ done=true; el.querySelectorAll('#mch button').forEach(b=>b.disabled=true);
     el.querySelector('#mans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Juste !','Correct!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="mn">${esc(w[2])}</div></div>${confusion(key,wrong)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
-    el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+    el.querySelectorAll('#mans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
   el.querySelectorAll('#mch button').forEach(b=>b.onclick=()=>{ if(done) return; tries++; const ok=opts[+b.dataset.i]===key;
     if(ok){ b.classList.add('good'); finish(tries===1); } else { wrong??=opts[+b.dataset.i]; b.classList.add('bad'); b.disabled=true; if(tries>=2){ el.querySelector(`#mch button[data-i="${opts.indexOf(key)}"]`).classList.add('good'); finish(false); } } }); }
 
@@ -2337,7 +2368,7 @@ function showHunt(el,id,key){ const w=WMAP[key]; const r=rng(newSeed()); const o
   Study.show(id,'hunt',opts);Study.revealChoices(el,id);
   const host=el.querySelector('#hst'); let tries=0, done=false,wrong=null; const n=Math.max(...opts.map(o=>[...o].length)); const size=Math.round(clamp((DESK()&&host.clientHeight>200? host.clientHeight-90 : innerHeight*0.5)/(n*0.95+0.7),30,60));
   const finish=ok=>{ el.querySelector('#hans').innerHTML=`<p class="feedback ${ok?'ok':'ko'}" style="margin:0 0 10px">${ok?tr('Trouvé du premier coup !','Found on the first try!'):tr('C’était celui-ci.','It was this one.')}</p><div class="answer"><div class="w">${esc(key)}</div><div class="rd">${esc(w[1])}${sayBtn(w[0],w[1])}</div>${roDiv(w)}</div>${confusion(key,wrong)}${xp(key)}<div style="height:14px"></div>${wordChips(key)}<div style="height:16px"></div>${gradeButtons(id,ok?2:0)}`;
-    el.querySelectorAll('#hans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(); };
+    el.querySelectorAll('#hans .grades button').forEach(b=>b.onclick=()=>grade(id,+b.dataset.g)); toGrades(key); };
   opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='itm'; b.setAttribute('aria-label',tr('Plat ','Dish ')+(i+1)); b.title=String(i+1); const cv=document.createElement('canvas'); b.appendChild(cv); host.appendChild(b);
     textCanvas(cv,o,{seed:newSeed(),writer:wr,size,vertical:true,surface:surf,pad:0.32,valign:'start',minH:size*(n*0.95+0.75)});
     b.onclick=()=>{ if(done) return; tries++; if(o===key){ done=true; b.classList.add('good'); finish(tries===1); }
@@ -2474,22 +2505,22 @@ class Pad{
 
 // ---------- kanji dialog
 const COLS=['#ff5232','#3a5bff','#1fbf7a','#ffb000','#d94fb0'];
-function topComps(ch){ const g=KVG[ch]; if(!g||!g.c) return []; const out=[];
-  const walk=(nodes,depth)=>{ for(const n of nodes){ const e=n.e||n.o; if(e && e!==ch && n.n>0){ out.push({e, s:n.s, n:n.n, pos:n.p}); } else if(n.c) walk(n.c,depth+1); } };
-  walk(g.c,0); return out.slice(0,5); }
+const CUES = __CUES__;
+const GUIDE_PARTS = __GUIDE_PARTS__;
+const KANJI_FACTS = __KANJI_FACTS__;
+__KANJI_GUIDE__
 const POSFR=LANG==='en'?{left:'on the left',right:'on the right',top:'on top',bottom:'at the bottom',kamae:'around',tare:'as a roof',nyo:'bottom left',nyoc:'bottom left',tarec:'as a roof'}:{left:'à gauche',right:'à droite',top:'en haut',bottom:'en bas',kamae:'autour',tare:'en toit',nyo:'en bas à gauche',nyoc:'en bas à gauche',tarec:'en toit'};
 function openKanji(ch){ const body=document.getElementById('dlgbody'); const k=kInfo(ch);
   if(!isKanji(ch)){ body.innerHTML=`<h2>${esc(ch)}</h2><p>Kana : ${/[゠-ヿ]/.test(ch)?tr('katakana, pour les mots étrangers (ビール, ラーメン…).','katakana, for foreign words (ビール, ラーメン…).'):tr('hiragana, pour les terminaisons et les petits mots.','hiragana, for endings and small words.')}</p>`; dlg.showModal(); return; }
   const comps=topComps(ch); const words=WORDS.filter(w=>w[0].includes(ch));
-  const auto = comps.length>1 ? tr('Composé de ','Made of ')+comps.map(c=>`${c.e} (${compMean(c.e)||'?'})${c.pos&&POSFR[c.pos]?' '+POSFR[c.pos]:''}`).join(tr(' et ',' and '))+'.' : '';
-  body.innerHTML=`<div class="dlg-top"><canvas id="dk"></canvas><div class="dlg-meta"><div class="mn">${esc(k.mean)}</div>
+  body.innerHTML=`<div class="dlg-top kanji-top"><canvas role="img" aria-label="${esc(ch)}" id="dk"></canvas><div class="dlg-meta"><div class="mn">${esc(k.mean)}</div>
     <dl class="rdg"><dt>On</dt><dd>${esc(k.on)}<small>${esc(toRomaji(k.on.replace(/[—]/g,'')))}</small>${rdSay(k.on)}</dd><dt>Kun</dt><dd>${esc(k.kun)}<small>${esc(toRomaji(k.kun.replace(/[()—.\-]/g,'')))}</small>${rdSay(k.kun)}</dd><dt>${tr('Traits','Strokes')}</dt><dd>${k.strokes??'—'}</dd>${k.jlpt?`<dt>JLPT</dt><dd>N${k.jlpt}</dd>`:''}${k.grade?`<dt>${tr('École','School')}</dt><dd>${+k.grade<=6?tr('primaire, année ','primary, year ')+k.grade:tr('collège et après','secondary')}</dd>`:''}</dl>
-    <p style="margin:6px 0 0;font-size:17px">${esc(k.note||auto)}</p>${k.dictionaryMean?`<details class="dictionary-meanings"><summary>${tr('Autres sens du dictionnaire','Dictionary meanings')}</summary><p>${esc(k.dictionaryMean)}</p></details>`:''}</div></div>
-    ${comps.length?`<div><h3>${tr('Composants','Components')}</h3><div class="comps">${comps.map((c,i)=>`<div class="comp"><span class="k" style="background:${COLS[i%5]}">${esc(c.e)}</span><span><b>${esc(compMean(c.e)||tr('élément graphique','graphic element'))}</b>${c.pos&&POSFR[c.pos]?' · '+POSFR[c.pos]:''}${KD[c.e]&&c.e!==ch?` · <button class="btn" style="padding:2px 10px;font-size:14px" data-k="${esc(c.e)}">${tr('voir','see')}</button>`:''}</span></div>`).join('')}</div></div>`:''}
+    ${guideIntro(ch,words)}${k.dictionaryMean?`<details class="dictionary-meanings"><summary>${tr('Autres sens du dictionnaire','Dictionary meanings')}</summary><p>${esc(k.dictionaryMean)}</p></details>`:''}</div></div>
+    ${guideComponents(ch,comps,true)}
     <div><h3>${tr('Imprimé ou écrit à la main','Printed or handwritten')}</h3><div class="variants" id="dvar"></div><div class="row" style="margin-top:12px"><button class="btn" id="dregen">${tr('Autres mains ↻','Other hands ↻')}</button><a class="btn r" href="#atelier" id="dwrite">${tr('L’écrire','Write it')}</a>${knownKanji(ch)?'':reviewBtn('w:'+ch)}</div></div>
     ${words.length?`<div><h3>${tr('Sur les menus','On menus')}</h3><div class="vtable">${words.map(vRow).join('')}</div></div>`:''}`;
   const c=body.querySelector('#dk'); const S0=600; c.width=c.height=S0; const x=c.getContext('2d'); fillSurface(x,'washi',S0,S0);
-  const colors={base:'#1a1611'}; comps.forEach((cp,i)=>{ for(let j=cp.s;j<cp.s+cp.n;j++) colors[j]=COLS[i%5]; });
+  const colors=guideColors(ch,comps);
   const layer=document.createElement('canvas'); layer.width=layer.height=S0; drawRef(layer.getContext('2d'),ch,S0/2,S0/2,S0*0.86,{colors}); x.save(); x.globalCompositeOperation='multiply'; x.drawImage(layer,0,0); x.restore();
   const vr=()=>{ const box=body.querySelector('#dvar'); box.innerHTML=`<figure><div class="printed">${esc(ch)}</div><figcaption>${tr('imprimé','printed')}</figcaption></figure>`; const r=rng(newSeed());
     const opts=[['kaisho','brush','washi','pinceau soigné'],['hurry','brush','wood','pinceau pressé'],['gyosho','brush','kinari','semi-cursive'],['sosho','brush','washi','très cursive'],['hurry','chisel','yellow','feutre biseauté'],['hurry','marker','white','feutre rond'],['hurry','chalk','board','craie'],['gyosho','pen','cream','stylo']];
@@ -2497,7 +2528,7 @@ function openKanji(ch){ const body=document.getElementById('dlgbody'); const k=k
     shuffle(r,pool).slice(0,4).forEach(([pr,tl,sf,cap])=>{ const f=document.createElement('figure'); const cv=document.createElement('canvas'); f.appendChild(cv); f.insertAdjacentHTML('beforeend',`<figcaption>${LANG==='en'?CAPEN[cap]:cap}</figcaption>`); box.appendChild(f);
       textCanvas(cv,ch,{seed:(r()*1e9)|0,writer:makeWriter(r,pr,tl),size:96,surface:sf,pad:0.16}); cv.style.width=''; }); };
   vr(); body.querySelector('#dregen').onclick=vr; body.querySelector('#dwrite').onclick=()=>{atelierChar=ch; dlg.close()};
-  dlg.showModal(); body.scrollTop=0; }
+  dlg.showModal(); dlg.scrollTop=body.scrollTop=0; }
 const CAPEN={'pinceau soigné':'neat brush','pinceau pressé':'hurried brush','semi-cursive':'semi-cursive','très cursive':'very cursive','feutre biseauté':'chisel marker','feutre rond':'round marker','craie':'chalk','stylo':'pen'};
 function openWord(wd){ const w=WMAP[wd]; if(!w) return; const body=document.getElementById('dlgbody');
   const where=[...Object.values(TYPES).filter(t=>t.sections.some(q=>q[1].includes(wd)||q[0]===wd)).map(t=>t.jp+' '+t.fr), ...Object.values(REGIONS).filter(r=>r.items.includes(wd)).map(r=>r.jp+' '+r.fr)];
@@ -2506,7 +2537,7 @@ function openWord(wd){ const w=WMAP[wd]; if(!w) return; const body=document.getE
     <div><h3>${PARTS[w[0]]?tr('Mots','Words'):'Kanji'}</h3>${wordChips(w[0])}</div>`;
   const draw=()=>{ const r=rng(newSeed()); const n=[...w[0]].length; const v=n<=5&&r()<0.6; const tool=pick(r,['brush','brush','chisel','marker']); const surf={brush:pick(r,['washi','kinari','wood']),chisel:'yellow',marker:'white'}[tool];
     textCanvas(body.querySelector('#dwc'),w[0],{seed:newSeed(),writer:makeWriter(r,pick(r,['kaisho','hurry','gyosho']),tool),size:clamp((v?Math.min(380,innerHeight*0.55):Math.min(520,innerWidth*0.5))/(n*0.95+0.6),34,110),vertical:v,surface:surf,pad:0.3}); };
-  draw(); body.querySelector('#dwagain').onclick=draw; if(!dlg.open) dlg.showModal(); body.scrollTop=0; }
+  draw(); body.querySelector('#dwagain').onclick=draw; if(!dlg.open) dlg.showModal(); dlg.scrollTop=body.scrollTop=0; }
 document.getElementById('dlgbody').addEventListener('click',e=>{ if(e.target.closest('[data-k]')) return; const b=e.target.closest('.vrow'); if(b){ openWord(b.dataset.w); } });
 const dlg=document.getElementById('dlg'); document.getElementById('dlgclose').onclick=()=>dlg.close(); dlg.addEventListener('close',()=>{ document.getElementById('dlgslot').innerHTML=''; }); dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('.dlgend')) dlg.close()});
 // the phone's back button closes the dialog instead of leaving the page
@@ -2528,11 +2559,10 @@ function setA(){ apad.setChar(atelierChar); const k=kInfo(atelierChar);
   document.getElementById('ares').innerHTML=''; aDetail(atelierChar); }
 // under the pad: the meaning, how the kanji is built, and the menu words (and kinds of restaurants) where it shows up
 function aDetail(ch){ const box=document.getElementById('adetail'); if(!box) return; const k=kInfo(ch); const comps=topComps(ch); const words=WORDS.filter(w=>w[0].includes(ch));
-  const auto=comps.length>1? tr('Composé de ','Made of ')+comps.map(c=>`${c.e} (${compMean(c.e)||'?'})${c.pos&&POSFR[c.pos]?' '+POSFR[c.pos]:''}`).join(tr(' et ',' and '))+'.' : '';
   const ws=new Set(words.map(w=>w[0])); const types=Object.values(TYPES).filter(t=>t.sections.some(q=>q[1].some(x=>ws.has(x))||ws.has(q[0])));
-  box.innerHTML=`<div class="mn">${esc(k.mean)}</div>${(k.note||auto)?`<p>${esc(k.note||auto)}</p>`:''}
+  box.innerHTML=`<div class="mn">${esc(k.mean)}</div>${guideIntro(ch,words)}
     <dl class="rdg" style="margin-top:8px"><dt>On</dt><dd>${esc(k.on)}<small>${esc(toRomaji(k.on.replace(/[—]/g,'')))}</small>${rdSay(k.on)}</dd><dt>Kun</dt><dd>${esc(k.kun)}<small>${esc(toRomaji(k.kun.replace(/[()—.\-]/g,'')))}</small>${rdSay(k.kun)}</dd>${k.grade?`<dt>${tr('École','School')}</dt><dd>${+k.grade<=6?tr('primaire, année ','primary, year ')+k.grade:tr('collège et après','secondary')}</dd>`:''}</dl>
-    ${comps.length?`<h3>${tr('Composants','Components')}</h3><div class="comps">${comps.map((c,i)=>`<div class="comp"><span class="k" style="background:${COLS[i%5]}">${esc(c.e)}</span><span><b>${esc(compMean(c.e)||tr('élément graphique','graphic element'))}</b>${c.pos&&POSFR[c.pos]?' · '+POSFR[c.pos]:''}</span></div>`).join('')}</div>`:''}
+    ${guideComponents(ch,comps,false)}
     <h3>${tr('Sur les menus','On menus')}</h3>${words.length?`${types.length?`<div class="where">${types.map(t=>`<span><b>${esc(t.jp)}</b>${esc(LANG==='en'&&t.en?t.en:t.fr)}</span>`).join('')}</div>`:''}<div class="vtable" style="margin-top:8px">${words.map(vRow).join('')}</div>`:`<p style="color:var(--mute)">${tr('Pas encore dans les mots des menus.','Not in the menu words yet.')}</p>`}`; }
 // random draw among the kanji I know, or among all of them
 function aRandom(known){ let pool=known?WRITABLE.filter(knownKanji):WRITABLE; if(known&&!pool.length){ toast(tr('Aucun kanji appris pour l’instant : tirage parmi tous.','No kanji learned yet: drawing from all of them.')); pool=WRITABLE; }

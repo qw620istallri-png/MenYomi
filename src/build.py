@@ -44,10 +44,18 @@ def render():
     def seasons(data):
         sz = runpy.run_path(str(HERE / 'seasons.py')); known = {w[0] for w in data['words']}
         return {'sekki': sz['SEKKI'], 'ko': sz['KO'], 'shun': {m: [w for w in ws if w in known] for m, ws in sz['SHUN'].items()}, 'hol': sz['HOLIDAYS']}
-    values = {'DATA': data, 'K': json.loads((HERE / 'kanji.json').read_text(encoding='utf-8')), 'EN': {k: en[v] for k, v in dict(w='W_EN', k='K_EN', rad='RAD_EN', fro='FRO_EN', types='TYPES_EN').items()}, 'EXPL': explanations['X'], 'NX': explanations['NX'], 'PARTS': runpy.run_path(str(HERE / 'parts.py'))['P'], 'SEASONS': seasons(data), 'TZ': json.loads((HERE / 'tz.json').read_text(encoding='utf-8')), 'VOICE': json.loads((HERE / 'voice' / 'voice.json').read_text(encoding='utf-8'))}
+    cues = {}
+    for line in (HERE / 'kanji-cues.txt').read_text(encoding='utf-8').splitlines():
+        ch, fr, en_text = line.split('|')
+        if len(ch) != 1 or ch in cues or not (fr and en_text):
+            raise ValueError(f'Invalid kanji cue: {line}')
+        cues[ch] = [fr, en_text]
+    from visuals import compile_guides
+    facts = json.loads((HERE / 'kanji-facts.json').read_text(encoding='utf8'))
+    values = {'KANJI_FACTS': facts, 'GUIDE_PARTS': compile_guides(data), 'CUES': cues, 'DATA': data, 'K': json.loads((HERE / 'kanji.json').read_text(encoding='utf-8')), 'EN': {k: en[v] for k, v in dict(w='W_EN', k='K_EN', rad='RAD_EN', fro='FRO_EN', types='TYPES_EN').items()}, 'EXPL': explanations['X'], 'NX': explanations['NX'], 'PARTS': runpy.run_path(str(HERE / 'parts.py'))['P'], 'SEASONS': seasons(data), 'TZ': json.loads((HERE / 'tz.json').read_text(encoding='utf-8')), 'VOICE': json.loads((HERE / 'voice' / 'voice.json').read_text(encoding='utf-8'))}
     for key, value in values.items():
         template = template.replace('__' + key + '__', json.dumps(value, ensure_ascii=False, separators=(',', ':')))
-    for key, filename in [('MENUS', 'menus.js'), ('CARNET', 'carnet.js'), ('IDLE_SCREEN', 'idle-screen.js'), ('REST', 'rest.js'), ('SCHEDULER', 'scheduler.js'), ('ADAPTIVE', 'adaptive.js'), ('STUDY_UI', 'study-ui.js'), ('PROGRESS', 'progress.js'), ('LEARNING', 'learning.js'), ('RELIER', 'relier.js'), ('ORDRE', 'ordre.js'), ('AMBIENCE', 'ambience.js'), ('DOODLES', 'doodles.js'), ('PHOTOS_JS', 'photos.js')]:
+    for key, filename in [('KANJI_GUIDE', 'kanji-guide.js'), ('MENUS', 'menus.js'), ('CARNET', 'carnet.js'), ('IDLE_SCREEN', 'idle-screen.js'), ('REST', 'rest.js'), ('SCHEDULER', 'scheduler.js'), ('ADAPTIVE', 'adaptive.js'), ('STUDY_UI', 'study-ui.js'), ('PROGRESS', 'progress.js'), ('LEARNING', 'learning.js'), ('RELIER', 'relier.js'), ('ORDRE', 'ordre.js'), ('AMBIENCE', 'ambience.js'), ('DOODLES', 'doodles.js'), ('PHOTOS_JS', 'photos.js')]:
         template = template.replace('__' + key + '__', (HERE / filename).read_text(encoding='utf-8'))
     template = template.replace('__PHOTODATA__', json.dumps(photo_table(menu), ensure_ascii=False, separators=(',', ':')))
     chars = ''.join(sorted(set(c for c in template if '\u3040' <= c <= '\u9fff') | set(data['kd'])))

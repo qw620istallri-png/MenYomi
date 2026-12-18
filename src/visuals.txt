@@ -1,0 +1,352 @@
+品|3o Carré supérieur/Upper square|*i Deux carrés inférieurs/Two lower squares
+書|6w:聿 Pinceau · 聿/Brush · 聿|*i:日 Forme 日/Shape 日
+本|4w:木 Arbre · 木/Tree · 木|*r Marque à la base/Base mark
+日|y
+一|k
+料|6y:米 Riz · 米/Rice · 米|*w:斗 Mesure · 斗/Measure · 斗
+理|4i:玉 Sens · jade/Meaning · jade|*w:里 Indice phonétique · 里/Sound component · 里
+焼|4r:火 Feu · 火/Fire · 火|*k:尭 Forme actuelle · 尭/Modern shape · 尭
+物|4w:牛 Sens · bœuf/Meaning · ox|*i:勿 Indice phonétique · 勿/Sound component · 勿
+揚|3i:扌 Sens · main/Meaning · hand|*o:昜 Indice phonétique · 昜/Sound component · 昜
+刺|6s:朿 Indice phonétique · 朿/Sound component · 朿|*i:刂 Sens · couteau/Meaning · knife
+身|6i Contour et barres/Outline and bars|*s Dernier trait oblique/Last slant
+飲|8o:飠 Nourriture · 飠/Food · 飠|*i:欠 Bouche ouverte · 欠/Open mouth · 欠
+串|6s Deux cadres/Two frames|*w Trait traversant/Stroke through both
+麺|7g:麦 Sens · blé/Meaning · wheat|*o:面 Indice phonétique · 面/Sound component · 面
+類|6y:米 Forme 米/Shape 米|3i:大 Forme 大/Shape 大|*v:頁 Forme 頁/Shape 頁
+飯|8o:飠 Sens · nourriture/Meaning · food|*i:反 Indice phonétique · 反/Sound component · 反
+定|3w:宀 Toit · 宀/Roof · 宀|*i:疋 Forme 疋/Shape 疋
+食|2w Partie supérieure/Upper part|*o Partie inférieure/Lower part
+単|3o Trois petits traits/Three short strokes|*i Forme 甲/Shape 甲
+握|3i:扌 Sens · main/Meaning · hand|*o:屋 Indice phonétique · 屋/Sound component · 屋
+巻|6o Partie supérieure/Upper part|*g:己 Forme 己/Shape 己
+丼|4i:井 Puits · 井/Well · 井|*y Point du seau/Bucket mark
+甘|1,2,3,5i Contour/Outline|*s Marque intérieure/Inner mark
+味|3r:口 Sens · bouche/Meaning · mouth|*i:未 Indice phonétique · 未/Sound component · 未
+軽|7i:車 Chariot · 車/Cart · 車|*g:圣 Forme 圣/Shape 圣
+鉄|8o:金 Métal · 金/Metal · 金|*k:失 Forme 失/Shape 失
+板|4w:木 Sens · bois/Meaning · wood|*i:反 Indice phonétique · 反/Sound component · 反
+名|3v:夕 Soir · 夕/Evening · 夕|*r:口 Bouche · 口/Mouth · 口
+当|3r Trois petits traits/Three short strokes|*i Cadre ouvert/Open frame
+店|3w:广 Sens · abri/Meaning · shelter|*r:占 Indice phonétique · 占/Sound component · 占
+自|1r Trait du haut/Upper stroke|*i:目 Forme 目/Shape 目
+慢|3r:忄 Sens · cœur/Meaning · heart|*i:曼 Indice phonétique · 曼/Sound component · 曼
+温|3b Sens · eau/Meaning · water|4y:日 Forme 日/Shape 日|*i:皿 Forme 皿/Shape 皿
+蕎|3g:艹 Sens · plantes/Meaning · plants|*w:喬 Indice phonétique · 喬/Sound component · 喬
+麦|4y Partie haute/Upper part|*g Traits croisés/Crossed strokes
+冷|2a:冫 Sens · glace/Meaning · ice|*i:令 Indice phonétique · 令/Sound component · 令
+時|4y:日 Sens · soleil/Meaning · sun|*w:寺 Indice phonétique · 寺/Sound component · 寺
+価|2i:亻 Personne · 亻/Person · 亻|*o:覀 Forme 覀/Shape 覀
+税|5g:禾 Sens · céréale/Meaning · grain|*o:兌 Indice phonétique · 兌/Sound component · 兌
+込|2i:入 Entrer · 入/Enter · 入|*g Mouvement · 辶/Movement · 辶
+各|3i:夂 Forme 夂/Shape 夂|*r:口 Forme 口/Shape 口
+種|5g:禾 Sens · céréale/Meaning · grain|*w:重 Indice phonétique · 重/Sound component · 重
+大|1i Bras étendus/Outstretched arms|*k Jambes/Legs
+盛|6o:成 Indice phonétique · 成/Sound component · 成|*i:皿 Sens · plat/Meaning · dish
+特|4w:牛 Sens · bœuf/Meaning · ox|*v:寺 Indice phonétique · 寺/Sound component · 寺
+並|2i Deux traits supérieurs/Two upper strokes|*o Base commune/Shared base
+上|2r Marque du haut/Upper mark|*k Ligne de base/Baseline
+無|8k Partie supérieure/Upper part|*r Quatre points/Four dots
+放|4g:方 Indice phonétique · 方/Sound component · 方|*i:攵 Sens · action de frapper/Meaning · striking
+題|9o:是 Indice phonétique · 是/Sound component · 是|*i:頁 Sens · tête/Meaning · head
+塩|3w:土 Forme 土/Shape 土|5o Centre/Centre|*i:皿 Forme 皿/Shape 皿
+枝|4w:木 Sens · bois/Meaning · wood|*g:支 Indice phonétique · 支/Sound component · 支
+豆|1,5,6,7w Haut et base/Top and base|*g Carré central/Central square
+奴|3v:女 Femme · 女/Woman · 女|*i:又 Main · 又/Hand · 又
+出|3g:山 Forme 山/Shape 山|*w Cadre inférieur/Lower frame
+汁|3b:氵 Sens · eau/Meaning · water|*i:十 Indice phonétique · 十/Sound component · 十
+玉|4o:王 Forme 王/Shape 王|*g Point distinctif/Distinctive dot
+子|i
+腐|8w:府 Indice phonétique · 府/Sound component · 府|*s:肉 Sens · chair/Meaning · flesh
+漬|3b:氵 Sens · eau/Meaning · water|*g:責 Indice phonétique · 責/Sound component · 責
+合|2i Deux obliques/Two slants|1w Barre/Bar|*r:口 Ouverture · 口/Opening · 口
+辛|5r:立 Forme 立/Shape 立|*g Croix inférieure/Lower cross
+鳥|1y Premier trait/First stroke|6i Corps du signe/Main shape|*v Quatre points/Four dots
+魚|2i Tête/Head|5b Corps/Body|*v Queue · quatre points/Tail · four dots
+鯖|11i:魚 Sens · poisson/Meaning · fish|*b:青 Indice phonétique · 青/Sound component · 青
+椎|4w:木 Sens · bois/Meaning · wood|*o:隹 Indice phonétique · 隹/Sound component · 隹
+茸|3g:艹 Sens · plantes/Meaning · plants|*s:耳 Indice phonétique · 耳/Sound component · 耳
+牛|1,2w Deux premiers traits/First two strokes|*k Croix/Cross
+唐|3w Toit en pente/Sloping roof|4i Centre/Centre|*r:口 Bouche · 口/Mouth · 口
+軟|7i:車 Chariot · 車/Cart · 車|*v:欠 Forme 欠/Shape 欠
+骨|6i Os/Bone|*w Chair · forme de 肉/Flesh · form of 肉
+天|1b Barre supérieure/Top bar|*i:大 Silhouette · 大/Figure · 大
+海|3b Sens · eau/Meaning · water|*i:毎 Forme actuelle · 毎/Modern shape · 毎
+老|4w Partie supérieure/Upper part|*i:匕 Forme 匕/Shape 匕
+鮪|11i:魚 Sens · poisson/Meaning · fish|*s:有 Indice phonétique · 有/Sound component · 有
+烏|6k Partie supérieure/Upper part|*v Quatre points/Four dots
+賊|7o:貝 Forme 貝/Shape 貝|*i:戎 Forme 戎/Shape 戎
+蛸|6v:虫 Sens · animal/Meaning · creature|*r:肖 Indice phonétique · 肖/Sound component · 肖
+鰹|11i:魚 Sens · poisson/Meaning · fish|*w:堅 Indice phonétique · 堅/Sound component · 堅
+茶|3g:艹 Plantes · 艹/Plants · 艹|2i Deux obliques/Two slants|*w Quatre traits inférieurs/Four lower strokes
+雑|2i:九 Forme 九/Shape 九|4w:木 Forme 木/Shape 木|*o:隹 Forme 隹/Shape 隹
+炊|4r:火 Feu · 火/Fire · 火|*k:欠 Forme 欠/Shape 欠
+生|1g Premier trait/First stroke|3i Centre/Centre|*w Base/Base
+中|3k Cadre/Frame|*r Trait central/Centre stroke
+瓶|6i:并 Forme 并/Shape 并|*g:瓦 Forme 瓦/Shape 瓦
+酒|3b:氵 Eau · 氵/Water · 氵|*o:酉 Jarre · 酉/Jar · 酉
+熱|11k:埶 Indice phonétique · 埶/Sound component · 埶|*r:灬 Sens · feu/Meaning · fire
+燗|4r:火 Forme 火/Shape 火|*i:間 Forme 間/Shape 間
+酎|7o:酉 Jarre · 酉/Jar · 酉|*i:寸 Forme 寸/Shape 寸
+梅|4w:木 Arbre · 木/Tree · 木|*r:毎 Forme 毎/Shape 毎
+龍|5g:立 Forme 立/Shape 立|4i:月 Forme 月/Shape 月|*o Côté droit/Right side
+湯|3b:氵 Sens · eau/Meaning · water|*r:昜 Indice phonétique · 昜/Sound component · 昜
+割|10o:害 Forme 害/Shape 害|*i:刂 Couteau · 刂/Knife · 刂
+水|1b Trait central/Centre stroke|*a Traits latéraux/Side strokes
+正|1r Trait horizontal/Horizontal stroke|*i:止 Forme 止/Shape 止
+肉|2w Cadre/Frame|*s Deux paires de traits/Two pairs of strokes
+皮|1,3,4,5w Contour et croisement/Outline and crossing|*i Crochet/Hook
+砂|5k:石 Pierre · 石/Stone · 石|*o:少 Forme 少/Shape 少
+肝|4s:肉 Sens · chair/Meaning · flesh|*w:干 Indice phonétique · 干/Sound component · 干
+手|3i Trois traits/Three strokes|*w Crochet central/Centre hook
+羽|3i Aile gauche/Left wing|*b Aile droite/Right wing
+先|4o Partie supérieure/Upper part|*i:儿 Forme 儿/Shape 儿
+銀|8o:金 Sens · métal/Meaning · metal|*i:艮 Indice phonétique · 艮/Sound component · 艮
+杏|4w:木 Arbre · 木/Tree · 木|*o:口 Forme 口/Shape 口
+鶏|8w Partie simplifiée/Simplified part|*i:鳥 Oiseau · 鳥/Bird · 鳥
+親|5v:立 Forme 立/Shape 立|4w:木 Forme 木/Shape 木|*i:見 Forme 見/Shape 見
+醤|10w:将 Forme 将/Shape 将|*o:酉 Jarre · 酉/Jar · 酉
+油|3b:氵 Sens · eau/Meaning · water|*o:由 Indice phonétique · 由/Sound component · 由
+噌|3r:口 Bouche · 口/Mouth · 口|*w:曽 Forme 曽/Shape 曽
+豚|4s Chair · forme de 肉/Flesh · form of 肉|*w:豕 Porc · 豕/Pig · 豕
+担|3i:扌 Main · 扌/Hand · 扌|*w:旦 Forme 旦/Shape 旦
+叉|1,3i Traits croisés/Crossed strokes|*r Point/Dot
+華|3g:艹 Plantes · 艹/Plants · 艹|*s Partie inférieure/Lower part
+苔|3g:艹 Plantes · 艹/Plants · 艹|*w:台 Forme 台/Shape 台
+葱|3g:艹 Sens · plantes/Meaning · plants|*i:怱 Indice phonétique · 怱/Sound component · 怱
+替|8i Deux formes 夫/Two 夫 shapes|*y Cadre inférieur/Lower frame
+炒|4r:火 Sens · feu/Meaning · fire|*i:少 Indice phonétique · 少/Sound component · 少
+半|4i Partie symétrique/Symmetrical part|*r Trait central/Centre stroke
+餃|9o:⻞ Clé de la nourriture/Food radical|*i:交 Forme 交/Shape 交
+饂|9o:⻞ Clé de la nourriture/Food radical|*i Dix traits à droite/Ten strokes on the right
+飩|9o:飠 Sens · nourriture/Meaning · food|*i:屯 Indice phonétique · 屯/Sound component · 屯
+鴨|5w:甲 Indice phonétique · 甲/Sound component · 甲|*i:鳥 Sens · oiseau/Meaning · bird
+南|2i Croix supérieure/Top cross|2w Cadre/Frame|*r Intérieur/Inside
+蛮|6i:亦 Forme 亦/Shape 亦|*v:虫 Forme 虫/Shape 虫
+月|o
+見|5i:目 Œil · 目/Eye · 目|*w:儿 Silhouette · 儿/Figure · 儿
+山|1g Sommet central/Centre peak|*i Sommets latéraux/Side peaks
+菜|3g:艹 Plantes · 艹/Plants · 艹|4i Quatre traits au centre/Four middle strokes|*w:木 Forme 木/Shape 木
+姜|6w:羊 Indice phonétique · 羊/Sound component · 羊|*v:女 Sens · femme/Meaning · woman
+野|7w:里 Sens · village/Meaning · village|*g:予 Indice phonétique · 予/Sound component · 予
+納|6v:糸 Sens · fil/Meaning · thread|*i:内 Indice phonétique · 内/Sound component · 内
+小|1i Centre/Centre|*o Deux traits latéraux/Two side strokes
+鉢|8o:金 Métal · 金/Metal · 金|*w:本 Forme 本/Shape 本
+卵|1,2,4,5,7i Contours/Outlines|*y Deux points intérieurs/Two inner dots
+鮭|11i:魚 Sens · poisson/Meaning · fish|*s:圭 Indice phonétique · 圭/Sound component · 圭
+鯛|11i:魚 Sens · poisson/Meaning · fish|*o:周 Indice phonétique · 周/Sound component · 周
+鰤|11i:魚 Forme 魚/Shape 魚|*w:師 Forme 師/Shape 師
+鯵|11i:魚 Forme 魚/Shape 魚|5w Haut de 参/Top of 参|*b Trois obliques de 参/Three slants in 参
+穴|3w Partie haute/Upper part|*i Deux traits écartés/Two spreading strokes
+雲|8b:雨 Pluie · 雨/Rain · 雨|*i:云 Ancienne forme · 云/Early form · 云
+丹|1,2,4i Cadre et barre/Frame and bar|*r Point/Dot
+鮑|11i:魚 Sens · poisson/Meaning · fish|*v:包 Indice phonétique · 包/Sound component · 包
+帆|3v:巾 Tissu · 巾/Cloth · 巾|*w:凡 Forme 凡/Shape 凡
+立|4i Silhouette/Figure|*w Sol/Ground
+火|3,4r Partie centrale/Centre|*y Traits latéraux/Side strokes
+河|3b:氵 Sens · eau/Meaning · water|*i:可 Indice phonétique · 可/Sound component · 可
+童|5i:立 Forme 立/Shape 立|*w:里 Forme 里/Shape 里
+干|2w Deux barres/Two bars|*i Trait vertical/Vertical stroke
+瓢|11w:票 Indice phonétique · 票/Sound component · 票|*g:瓜 Sens · courge/Meaning · gourd
+赤|3w Partie supérieure/Upper part|*r Quatre traits inférieurs/Four lower strokes
+碗|5k:石 Forme 石/Shape 石|*b:宛 Forme 宛/Shape 宛
+蒸|3g:艹 Sens · plantes/Meaning · plants|*i:烝 Indice phonétique · 烝/Sound component · 烝
+鮮|11i Sens · poisson/Meaning · fish|*w:羊 Indice phonétique abrégé · 羊/Shortened sound component · 羊
+他|2i:亻 Personne · 亻/Person · 亻|*o:也 Forme 也/Shape 也
+人|i
+鰻|11i:魚 Sens · poisson/Meaning · fish|*w:曼 Indice phonétique · 曼/Sound component · 曼
+珈|4o:玉 Sens · jade/Meaning · jade|*w:加 Indice phonétique · 加/Sound component · 加
+琲|4o:王 Forme 王/Shape 王|*w:非 Forme 非/Shape 非
+紅|6v:糸 Sens · fil/Meaning · thread|*r:工 Indice phonétique · 工/Sound component · 工
+抹|3i:扌 Sens · main/Meaning · hand|*g:末 Indice phonétique · 末/Sound component · 末
+乳|7i:孚 Forme 孚/Shape 孚|*w Crochet/Hook
+果|4o Fruit/Fruit|*w Arbre/Tree
+餡|9o:⻞ Clé de la nourriture/Food radical|*v:臽 Forme 臽/Shape 臽
+蜜|8y:宓 Indice phonétique · 宓/Sound component · 宓|*v:虫 Sens · animal/Meaning · creature
+善|6w:羊 Forme 羊/Shape 羊|3i Centre/Centre|*r:口 Forme 口/Shape 口
+哉|1,2,3,7,8,9i Traits autour de 口/Strokes around 口|*r:口 Forme 口/Shape 口
+白|1i Premier trait/First stroke|*y:日 Forme 日/Shape 日
+団|1,2,6w Cadre/Frame|*o:寸 Forme 寸/Shape 寸
+草|3g:艹 Sens · plantes/Meaning · plants|*y:早 Indice phonétique · 早/Sound component · 早
+餅|9o:⻞ Nourriture/Food|*i:并 Forme 并/Shape 并
+宇|3w:宀 Sens · toit/Meaning · roof|*b:于 Indice phonétique · 于/Sound component · 于
+治|3b:氵 Sens · eau/Meaning · water|*g:台 Indice phonétique · 台/Sound component · 台
+金|2w Deux obliques/Two slants|3,4,5,8i Structure centrale/Central structure|*y Deux points/Two dots
+氷|1,3,4,5b Eau · 水/Water · 水|*a Point distinctif/Distinctive dot
+葛|3g:艹 Sens · plantes/Meaning · plants|*w:曷 Indice phonétique · 曷/Sound component · 曷
+切|2w:七 Indice phonétique · 七/Sound component · 七|*i:刀 Sens · couteau/Meaning · knife
+好|3v:女 Femme · 女/Woman · 女|*i:子 Enfant · 子/Child · 子
+成|k
+吉|3i:士 Forme 士/Shape 士|*r:口 Forme 口/Shape 口
+思|5g:田 Forme actuelle · 田/Modern shape · 田|*r:心 Cœur · 心/Heart · 心
+汗|3b:氵 Sens · eau/Meaning · water|*w:干 Indice phonétique · 干/Sound component · 干
+蟹|13r:解 Indice phonétique · 解/Sound component · 解|*v:虫 Sens · animal/Meaning · creature
+石|2w Falaise/Cliff|*k Pierre/Stone
+狩|3w:犭 Sens · animal/Meaning · animal|*i:守 Indice phonétique · 守/Sound component · 守
+鍋|8o:金 Sens · métal/Meaning · metal|*k:咼 Indice phonétique · 咼/Sound component · 咼
+芋|3g:艹 Sens · plantes/Meaning · plants|*w:于 Indice phonétique · 于/Sound component · 于
+煮|8k:者 Forme 者/Shape 者|*r:灬 Feu · 灬/Fire · 灬
+深|3b:氵 Eau · 氵/Water · 氵|4i:㓁 Haut à droite/Top right|*w:木 Forme 木/Shape 木
+川|b
+江|3b:氵 Sens · eau/Meaning · water|*w:工 Indice phonétique · 工/Sound component · 工
+戸|1w Premier trait/First stroke|*i Partie inférieure/Lower part
+前|3g Deux points et une barre/Two dots and a bar|4w:月 Forme 月/Shape 月|*i:刂 Forme 刂/Shape 刂
+寿|3i:三 Forme 三/Shape 三|1r:丿 Forme 丿/Shape 丿|*w:寸 Forme 寸/Shape 寸
+司|1w Contour/Outline|1i:一 Forme 一/Shape 一|*r:口 Forme 口/Shape 口
+重|2w Deux premiers traits/First two strokes|*i:里 Forme 里/Shape 里
+麩|11g:麦 Sens · blé/Meaning · wheat|*i:夫 Indice phonétique · 夫/Sound component · 夫
+羅|5i:罒 Forme 罒/Shape 罒|*v:維 Forme 維/Shape 維
+櫃|4w:木 Sens · bois/Meaning · wood|*o:匱 Indice phonétique · 匱/Sound component · 匱
+葉|3g:艹 Plantes · 艹/Plants · 艹|5o:世 Partie centrale/Centre|*w:木 Forme 木/Shape 木
+鰊|11i:魚 Forme 魚/Shape 魚|*o:柬 Forme 柬/Shape 柬
+京|2w:亠 Forme 亠/Shape 亠|3r:口 Forme 口/Shape 口|*i:小 Forme 小/Shape 小
+吸|3r:口 Sens · bouche/Meaning · mouth|*b:及 Indice phonétique · 及/Sound component · 及
+土|2i Croix/Cross|*w Barre longue/Long bar
+牡|4w:牛 Forme 牛/Shape 牛|*o:土 Forme 土/Shape 土
+蠣|6v:虫 Sens · animal/Meaning · creature|*w:厲 Indice phonétique · 厲/Sound component · 厲
+讃|7i:言 Forme 言/Shape 言|*o:賛 Forme 賛/Shape 賛
+岐|3g:山 Sens · montagne/Meaning · mountain|*w:支 Indice phonétique · 支/Sound component · 支
+釜|4w:父 Indice phonétique · 父/Sound component · 父|*o:金 Sens · métal/Meaning · metal
+付|2i:亻 Personne · 亻/Person · 亻|*o:寸 Main · 寸/Hand · 寸
+明|4y:日 Soleil · 日/Sun · 日|*i:月 Lune · 月/Moon · 月
+太|3i:大 Grand · 大/Large · 大|*r Point/Dot
+胡|5w:古 Indice phonétique · 古/Sound component · 古|*o:肉 Sens · chair/Meaning · flesh
+麻|3w:广 Forme 广/Shape 广|*g:林 Forme 林/Shape 林
+沖|3b:氵 Sens · eau/Meaning · water|*i:中 Indice phonétique · 中/Sound component · 中
+縄|6v:糸 Fil · 糸/Thread · 糸|*w:电 Forme 电/Shape 电
+角|2w Pointe/Tip|*i Base/Base
+葡|3g:艹 Sens · plantes/Meaning · plants|*v:匍 Indice phonétique · 匍/Sound component · 匍
+萄|3g:艹 Sens · plantes/Meaning · plants|*v:匋 Indice phonétique · 匋/Sound component · 匋
+泡|3b:氵 Eau · 氵/Water · 氵|*v:包 Forme 包/Shape 包
+煎|9g:前 Forme 前/Shape 前|*r:灬 Feu · 灬/Fire · 灬
+純|6v:糸 Sens · fil/Meaning · thread|*i:屯 Indice phonétique · 屯/Sound component · 屯
+米|1,2,5,6y Quatre obliques/Four slants|*i Croix/Cross
+吟|3r:口 Sens · bouche/Meaning · mouth|*i:今 Indice phonétique · 今/Sound component · 今
+醸|7o:酉 Jarre · 酉/Jar · 酉|*i:㐮 Partie droite/Right side
+造|7i:告 Indice phonétique · 告/Sound component · 告|*g:辶 Sens · déplacement/Meaning · movement
+原|2w:厂 Forme 厂/Shape 厂|*b Forme abrégée de 泉/Shortened form of 泉
+濁|3b:氵 Sens · eau/Meaning · water|*i:蜀 Indice phonétique · 蜀/Sound component · 蜀
+地|3w:土 Sens · terre/Meaning · earth|*g:也 Indice phonétique · 也/Sound component · 也
+口|r
+方|2i:亠 Forme 亠/Shape 亠|*w Partie inférieure/Lower part
+常|8i:尚 Forme 尚/Shape 尚|*v:巾 Tissu · 巾/Cloth · 巾
+二|k
+徳|3i:彳 Forme 彳/Shape 彳|7w Partie centrale/Centre|*r:心 Forme 心/Shape 心
+利|5g:禾 Céréale · 禾/Grain · 禾|*i:刂 Couteau · 刂/Knife · 刂
+猪|3w:犭 Sens · animal/Meaning · animal|*i:者 Indice phonétique · 者/Sound component · 者
+升|w
+肴|2w:乂 Forme 乂/Shape 乂|*o:有 Forme 有/Shape 有
+通|7o:甬 Forme 甬/Shape 甬|*g:⻌ Mouvement/Movement
+炙|4w Viande · forme de 肉/Meat · form of 肉|*r:火 Feu · 火/Fire · 火
+鮨|11i:魚 Sens · poisson/Meaning · fish|*o:旨 Indice phonétique · 旨/Sound component · 旨
+鮓|11i:魚 Forme 魚/Shape 魚|*w:乍 Forme 乍/Shape 乍
+燒|4r:火 Sens · feu/Meaning · fire|*w:堯 Indice phonétique · 堯/Sound component · 堯
+売|5w Partie haute/Upper part|*i:儿 Forme 儿/Shape 儿
+終|6v:糸 Fil · 糸/Thread · 糸|*a:冬 Forme 冬/Shape 冬
+了|k
+限|3w:阝 Sens · colline/Meaning · hill|*i:艮 Indice phonétique · 艮/Sound component · 艮
+代|2i:亻 Sens · personne/Meaning · person|*v:弋 Indice phonétique · 弋/Sound component · 弋
+緑|6v:糸 Fil · 糸/Thread · 糸|*g:彔 Forme 彔/Shape 彔
+玄|2w:亠 Forme 亠/Shape 亠|*k:幺 Forme 幺/Shape 幺
+番|7y:釆 Forme 釆/Shape 釆|*g:田 Forme 田/Shape 田
+露|8b:雨 Sens · pluie/Meaning · rain|*w:路 Indice phonétique · 路/Sound component · 路
+新|5i:立 Forme 立/Shape 立|4w:木 Forme 木/Shape 木|*r:斤 Forme 斤/Shape 斤
+茎|3g:艹 Plantes · 艹/Plants · 艹|2i:又 Forme 又/Shape 又|*w:土 Forme 土/Shape 土
+和|5g:禾 Indice phonétique · 禾/Sound component · 禾|*r:口 Sens · bouche/Meaning · mouth
+薄|3g:艹 Sens · plantes/Meaning · plants|*b:溥 Indice phonétique · 溥/Sound component · 溥
+濃|3b:氵 Sens · eau/Meaning · water|*k:農 Indice phonétique · 農/Sound component · 農
+菓|3g:艹 Sens · plantes/Meaning · plants|*o:果 Indice phonétique · 果/Sound component · 果
+福|4r:礻 Sens · rite/Meaning · ritual|*i:畐 Indice phonétique · 畐/Sound component · 畐
+最|4y:日 Forme 日/Shape 日|*i:取 Forme 取/Shape 取
+羊|2w Cornes/Horns|*i Centre/Centre
+羹|1,2,3,4,5,6,11,12,13,14,15,16w Deux formes 羊/Two 羊 shapes|4r:灬 Quatre points/Four dots|*i:大 Forme 大/Shape 大
+追|6i Deux cadres/Two frames|*g:⻌ Mouvement/Movement
+加|2i:力 Force · 力/Strength · 力|*r:口 Bouche · 口/Mouth · 口
+季|5g:禾 Forme 禾/Shape 禾|*i:子 Enfant · 子/Child · 子
+節|6g:竹 Bambou · 竹/Bamboo · 竹|*w:即 Forme 即/Shape 即
+期|8i:其 Indice phonétique · 其/Sound component · 其|*o:月 Sens · lune/Meaning · moon
+間|8w:門 Porte · 門/Gate · 門|*y:日 Forme actuelle · 日/Modern shape · 日
+洋|3b:氵 Sens · eau/Meaning · water|*w:羊 Indice phonétique · 羊/Sound component · 羊
+苺|3g:艹 Sens · plantes/Meaning · plants|*r:母 Indice phonétique · 母/Sound component · 母
+栗|6g:覀 Forme 覀/Shape 覀|*w:木 Forme 木/Shape 木
+屋|3w:尸 Forme 尸/Shape 尸|*i:至 Forme 至/Shape 至
+惣|8o:物 Forme 物/Shape 物|*r:心 Forme 心/Shape 心
+事|7i Barres et cadre/Bars and frame|*w:亅 Forme 亅/Shape 亅
+工|k
+房|4w:戸 Sens · porte/Meaning · door|*i:方 Indice phonétique · 方/Sound component · 方
+昆|4y:日 Forme 日/Shape 日|*g:比 Forme 比/Shape 比
+布|2w Traits croisés/Crossed strokes|*v:巾 Tissu · 巾/Cloth · 巾
+弁|3o Partie supérieure/Upper part|*w Deux traits obliques/Two slants
+幕|10i:莫 Forme 莫/Shape 莫|*v:巾 Tissu · 巾/Cloth · 巾
+内|2w:冂 Forme 冂/Shape 冂|*i:人 Forme 人/Shape 人
+根|4w:木 Sens · bois/Meaning · wood|*i:艮 Indice phonétique · 艮/Sound component · 艮
+缶|3o Partie supérieure/Upper part|*i Base/Base
+袋|5i:代 Indice phonétique · 代/Sound component · 代|*v:衣 Sens · vêtement/Meaning · clothing
+領|5w:令 Indice phonétique · 令/Sound component · 令|*i:頁 Sens · tête/Meaning · head
+収|2w Côté gauche/Left side|*i:又 Forme 又/Shape 又
+証|7i:言 Sens · parole/Meaning · speech|*g:正 Indice phonétique · 正/Sound component · 正
+計|7i:言 Parole · 言/Speech · 言|*o:十 Dix · 十/Ten · 十
+値|2i:亻 Sens · personne/Meaning · person|*o:直 Indice phonétique · 直/Sound component · 直
+引|3w:弓 Arc · 弓/Bow · 弓|*i:丨 Trait vertical/Vertical line
+現|4o:玉 Sens · jade/Meaning · jade|*i:見 Indice phonétique · 見/Sound component · 見
+預|4o:予 Indice phonétique · 予/Sound component · 予|*i:頁 Sens · tête/Meaning · head
+釣|8o:金 Sens · métal/Meaning · metal|*i:勺 Indice phonétique · 勺/Sound component · 勺
+消|3b:氵 Eau · 氵/Water · 氵|*r:肖 Forme 肖/Shape 肖
+費|5i:弗 Indice phonétique · 弗/Sound component · 弗|*o:貝 Sens · coquillage/Meaning · shell
+減|3b:氵 Sens · eau/Meaning · water|*i:咸 Indice phonétique · 咸/Sound component · 咸
+率|9o Partie haute/Upper part|*i:十 Forme 十/Shape 十
+電|8b:雨 Pluie · 雨/Rain · 雨|*y Partie inférieure/Lower part
+話|7i:言 Parole · 言/Speech · 言|*s:舌 Forme 舌/Shape 舌
+駅|10w:馬 Cheval · 馬/Horse · 馬|*i:尺 Forme 尺/Shape 尺
+東|1,6,7,8w Forme 木/Shape 木|*y:日 Forme 日/Shape 日
+央|2w Cadre/Frame|*i:大 Forme 大/Shape 大
+発|5i:癶 Forme 癶/Shape 癶|*g Partie inférieure/Lower part
+全|2w:人 Forme 人/Shape 人|*o:王 Forme 王/Shape 王
+額|9w:客 Forme 客/Shape 客|*i:頁 Forme 頁/Shape 頁
+営|5w Partie haute/Upper part|*o:呂 Forme 呂/Shape 呂
+業|5o:业 Forme 业/Shape 业|4i Partie centrale/Centre|*w:木 Forme 木/Shape 木
+準|3b:氵 Sens · eau/Meaning · water|*w:隼 Indice phonétique · 隼/Sound component · 隼
+備|2i:亻 Forme 亻/Shape 亻|5g Partie supérieure droite/Upper right|*o:用 Forme 用/Shape 用
+休|2i:亻 Personne · 亻/Person · 亻|*w:木 Arbre · 木/Tree · 木
+満|3b:氵 Eau · 氵/Water · 氵|3g:艹 Forme 艹/Shape 艹|*i:両 Forme 両/Shape 両
+席|3w:广 Forme 广/Shape 广|4i:廿 Forme 廿/Shape 廿|*v:巾 Tissu · 巾/Cloth · 巾
+禁|8g:林 Forme 林/Shape 林|*r:示 Rite · 示/Rite · 示
+煙|4r:火 Sens · feu/Meaning · fire|*k:垔 Indice phonétique · 垔/Sound component · 垔
+喫|3r:口 Sens · bouche/Meaning · mouth|*i:契 Indice phonétique · 契/Sound component · 契
+券|6o Partie haute/Upper part|*i:刀 Couteau · 刀/Knife · 刀
+機|4w:木 Sens · bois/Meaning · wood|*i:幾 Indice phonétique · 幾/Sound component · 幾
+制|6w Côté gauche/Left side|*i:刂 Couteau · 刂/Knife · 刂
+持|3i:扌 Sens · main/Meaning · hand|*w:寺 Indice phonétique · 寺/Sound component · 寺
+帰|2i:刂 Forme 刂/Shape 刂|*w:帚 Forme 帚/Shape 帚
+予|2i:マ Forme マ/Shape マ|*w:了 Forme 了/Shape 了
+約|6v:糸 Sens · fil/Meaning · thread|*w:勺 Indice phonétique · 勺/Sound component · 勺
+様|4w:木 Bois · 木/Wood · 木|6o:羊 Forme 羊/Shape 羊|*b:氺 Forme 氺/Shape 氺
+洗|3b:氵 Sens · eau/Meaning · water|*i:先 Indice phonétique · 先/Sound component · 先
+会|2w:人 Forme 人/Shape 人|*i:云 Forme 云/Shape 云
+注|3b:氵 Eau · 氵/Water · 氵|*i:主 Forme 主/Shape 主
+文|2i:亠 Forme 亠/Shape 亠|*r:乂 Forme 乂/Shape 乂
+由|1,2,4,5i Cadre et barre/Frame and bar|*r:丨 Forme 丨/Shape 丨
+何|2i:亻 Sens · personne/Meaning · person|*o:可 Indice phonétique · 可/Sound component · 可
+決|3b:氵 Sens · eau/Meaning · water|*i:夬 Indice phonétique · 夬/Sound component · 夬
+以|3w Côté gauche/Left side|*i:人 Forme 人/Shape 人
+少|3i:小 Forme 小/Shape 小|*r:丿 Forme 丿/Shape 丿
+待|3i:彳 Sens · marche/Meaning · walking|*w:寺 Indice phonétique · 寺/Sound component · 寺
+美|6w Mouton · 羊/Sheep · 羊|*i:大 Grand · 大/Large · 大
+願|10b:原 Indice phonétique · 原/Sound component · 原|*i:頁 Sens · tête/Meaning · head
+別|5o Côté gauche/Left side|*i:刂 Couteau · 刂/Knife · 刂
+緒|6v:糸 Sens · fil/Meaning · thread|*i:者 Indice phonétique · 者/Sound component · 者
+支|2o:十 Forme 十/Shape 十|*i:又 Main · 又/Hand · 又
+払|3i:扌 Main · 扌/Hand · 扌|*o:厶 Forme 厶/Shape 厶
+越|7g:走 Sens · course/Meaning · running|*w:戉 Indice phonétique · 戉/Sound component · 戉
+召|2i:刀 Indice phonétique · 刀/Sound component · 刀|*r:口 Sens · bouche/Meaning · mouth
+丈|1w:一 Forme 一/Shape 一|*i:乂 Forme 乂/Shape 乂
+夫|1r Barre du haut/Top bar|*i:大 Forme 大/Shape 大
+箸|6g:竹 Sens · bambou/Meaning · bamboo|*i:者 Indice phonétique · 者/Sound component · 者
+用|2w Contour/Outline|*i Traits intérieurs/Inner strokes
+練|6v:糸 Fil · 糸/Thread · 糸|*i:東 Forme 東/Shape 東
+溶|3b:氵 Sens · eau/Meaning · water|*a:容 Indice phonétique · 容/Sound component · 容
+杯|4w:木 Bois · 木/Wood · 木|*i:不 Forme 不/Shape 不
+個|2i:亻 Sens · personne/Meaning · person|*w:固 Indice phonétique · 固/Sound component · 固
+木|1,2w Trait horizontal et tronc/Horizontal stroke and trunk|*g Obliques/Slants
+林|4w Arbre gauche/Left tree|*g Arbre droit/Right tree
+皿|4i Cadre/Frame|*w Barre inférieure/Lower bar
